@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>서버 연결 확인</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;margin:16px;max-width:560px}button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #888;cursor:pointer}pre{background:#f2f2f2;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-all}@media(prefers-color-scheme:dark){pre{background:#2a2a2a}}</style></head>
+<body><h2>서버 연결 확인</h2>
+<p>아래 버튼을 눌러 Supabase 서버에 연결되는지 확인합니다. 읽기만 하며 데이터는 바꾸지 않습니다.</p>
+<button id="go">연결 확인</button><pre id="out">아직 실행하지 않았습니다.</pre>
+<script>
+const URL_='https://vjatvsztfnykxbrorxvo.supabase.co',KEY='sb_publishable_EdNqC1Exh0zt8xMfLSJKSQ_q2i5IIid';
+document.getElementById('go').onclick=async()=>{
+  const out=document.getElementById('out');out.textContent='확인 중...';
+  const lines=[];
+  for(const [name,path] of [['인증 서버','/auth/v1/health'],['데이터 서버','/rest/v1/']]){
+    const t=performance.now();
+    try{const r=await fetch(URL_+path,{headers:{apikey:KEY}});lines.push(`${name}: 응답 ${r.status} (${Math.round(performance.now()-t)}ms)`)}
+    catch(e){lines.push(`${name}: 연결 실패 - ${e&&e.message||e}`)}
+  }
+  out.textContent=lines.join('\n');
+};
+</script></body></html>
