@@ -30,11 +30,14 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div id="L" hidden>
 <div class="card" style="max-width:460px;margin:24px auto">
 <h2 style="font-size:18px">계산주식거래소</h2>
-<div class="sub">선생님이 알려 준 입장 코드와 닉네임(1~10글자)을 입력하세요.</div>
+<div class="sub">선생님에게 받은 개별 코드를 입력하세요.</div>
+<div class="row" style="margin-top:10px"><input id="ic" maxlength="12" autocomplete="off" placeholder="개별 코드" style="flex:1;min-width:160px;text-transform:uppercase"><button id="icBtn" class="on">입장</button></div>
+<div id="imsg" style="min-height:1.5em;font-weight:600;margin-top:6px"></div>
+<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">시험용 입장 (입장 코드 + 닉네임)</summary>
 <div class="fill" style="margin-top:10px"><label>입장 코드 <input id="jc" maxlength="12" autocomplete="off"></label><label>닉네임 <input id="nk" maxlength="10" autocomplete="off"></label></div>
-<div class="row" style="margin-top:10px"><button id="joinBtn" class="on" style="flex:1">입장</button></div>
-<div id="jmsg" style="min-height:1.5em;font-weight:600;margin-top:6px"></div>
-<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">복구 코드로 다시 입장하기</summary>
+<div class="row" style="margin-top:10px"><button id="joinBtn" style="flex:1">입장</button></div>
+<div id="jmsg" style="min-height:1.5em;font-weight:600;margin-top:6px"></div></details>
+<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">시험용 복구 코드로 다시 입장하기</summary>
 <div class="row" style="margin-top:8px"><input id="rc" placeholder="선생님께 받은 복구 코드" autocomplete="off" style="flex:1;min-width:200px"><button id="rcBtn">입장</button></div></details>
 </div></div>
 
@@ -100,6 +103,12 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div class="row">입장 코드 <b id="jcode"></b><input id="newCode" placeholder="새 코드(영문·숫자 4~12자)" maxlength="12" style="width:200px"><button id="setCode">코드 변경</button></div>
 <div id="cmsg" class="sub" style="margin-top:6px;overflow-wrap:anywhere"></div>
 <div id="total" class="sub" style="margin:8px 0"></div><div id="users" style="max-height:360px;overflow:auto"></div></div>
+<div class="card"><h2>학생 명단 등록</h2>
+<div class="sub">한 줄에 한 명씩 "학번 이름"을 붙여 넣으세요. (엑셀에서 두 열을 복사해도 됩니다.) 등록하면 학생마다 개별 코드가 만들어집니다.</div>
+<textarea id="roster" rows="6" style="width:100%;margin-top:6px" placeholder="10101 김가나&#10;10102 이다라"></textarea>
+<div class="row" style="margin-top:6px"><button id="regBtn" class="on">명단 등록</button><button id="codesBtn">코드표 복사 (학번·이름·코드)</button></div>
+<div id="rmsg" class="sub" style="margin-top:6px;overflow-wrap:anywhere"></div>
+<textarea id="codeBox" rows="5" style="width:100%;margin-top:6px" hidden readonly></textarea></div>
 <div class="card"><h2>체결 기록</h2><button id="csv">CSV 형식으로 복사</button><textarea id="csvBox" rows="5" style="width:100%;margin-top:8px" hidden readonly></textarea></div>
 <div class="card"><button id="tLogout">로그아웃</button></div>
 </div>
@@ -163,7 +172,7 @@ async function pollS(){
   if(busyS||!TOKEN)return;busyS=true;const want=sel;
   try{
     const s=await rpc('get_state',{p_token:TOKEN,p_stock:want});
-    if(!s.ok){LS.del('gx_token');TOKEN=null;S=null;show('L');$('jmsg').textContent=s.message||'다시 입장해 주세요.';return}
+    if(!s.ok){LS.del('gx_token');TOKEN=null;S=null;show('L');$('imsg').textContent=s.message||'다시 입장해 주세요.';return}
     s._stock=want;S=s;setErr('');
     if(!$('price').value)$('price').value=S.stocks[sel].last;
     render();
@@ -179,6 +188,13 @@ async function join(){
   try{const r=await rpc('join_game',{p_code:code,p_nick:nick});if(!r.ok){$('jmsg').textContent=r.message;return}LS.set('gx_token',r.token);TOKEN=r.token;startStudent()}
   catch(e){$('jmsg').textContent='서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.'}
   finally{$('joinBtn').disabled=false}
+}
+async function codeLogin(){
+  const c=$('ic').value.trim();if(!c){$('imsg').textContent='개별 코드를 입력하세요.';return}
+  $('icBtn').disabled=true;$('imsg').textContent='';
+  try{const r=await rpc('login_code',{p_code:c});if(!r.ok){$('imsg').textContent=r.message;return}LS.set('gx_token',r.token);TOKEN=r.token;startStudent()}
+  catch(e){$('imsg').textContent='서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.'}
+  finally{$('icBtn').disabled=false}
 }
 async function recover(){
   const t=$('rc').value.trim();if(!/^[0-9a-fA-F-]{36}$/.test(t)){$('jmsg').textContent='복구 코드 형식이 올바르지 않습니다.';return}
@@ -250,7 +266,7 @@ function rTeacher(){
   $('rankToggle').textContent=T.show_rank?'순위 비공개하기':'순위 공개하기';
   $('jcode').textContent=T.join_code;
   $('total').textContent=`계정 ${T.players.length}개 · 전체 현금 ${won(T.players.reduce((a,p)=>a+p.cash,0))}원 · 체결 ${won(T.trade_count)}건`;
-  $('users').innerHTML=table(['순위 · 이름','현금','총자산','계정'],T.players.map(p=>`<tr><td>${p.rank}. ${esc(p.nickname)}</td><td>${won(p.cash)}</td><td>${won(p.asset)}</td><td><button data-susp="${p.id}" data-to="${p.suspended?0:1}">${p.suspended?'정지 해제':'정지'}</button> <button data-remove="${p.id}">${delUser===p.id?'정말 삭제':'삭제'}</button> <button data-rcode="${p.id}">복구 코드</button></td></tr>`));
+  $('users').innerHTML=table(['순위 · 이름','현금','총자산','계정'],T.players.map(p=>`<tr><td>${p.rank}. ${esc(p.nickname)}</td><td>${won(p.cash)}</td><td>${won(p.asset)}</td><td><button data-susp="${p.id}" data-to="${p.suspended?0:1}">${p.suspended?'정지 해제':'정지'}</button> <button data-remove="${p.id}">${delUser===p.id?'정말 삭제':'삭제'}</button> <button data-rcode="${p.id}">복구 코드</button> <button data-ncode="${p.id}">코드 재발급</button></td></tr>`));
 }
 let busyT=false;
 async function pollT(){
@@ -267,7 +283,7 @@ function pick(i){sel=i;const arr=TEACHER?(T&&T.stocks):(S&&S.stocks);if(arr)$('p
 document.addEventListener('pointerdown',()=>down=true);
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>setTimeout(()=>{down=false;render()},60)));
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-stock],[data-price],[data-cancel],[data-susp],[data-edit],[data-del],[data-remove],[data-rcode],[data-wdel]');if(!el)return;
+  const el=e.target.closest('[data-stock],[data-price],[data-cancel],[data-susp],[data-edit],[data-del],[data-remove],[data-rcode],[data-ncode],[data-wdel]');if(!el)return;
   const d=el.dataset;
   if(d.stock!==undefined)pick(+d.stock);
   if(d.price)$('price').value=d.price;
@@ -276,6 +292,7 @@ document.addEventListener('click',e=>{
   if(d.remove){const id=+d.remove;if(delUser===id){delUser=null;tcall('admin_delete_player',{p_player:id},'cmsg')}else delUser=id}else delUser=null;
   if(d.susp!==undefined)tcall('admin_set_suspended',{p_player:+d.susp,p_susp:d.to==='1'},'cmsg');
   if(d.rcode)tcall('admin_reissue_token',{p_player:+d.rcode}).then(c=>{if(typeof c==='string'){const p=T&&T.players.find(x=>x.id===+d.rcode);$('cmsg').textContent=`${p?p.nickname:''} 복구 코드: ${c} (이전 코드는 더 이상 쓸 수 없습니다. 해당 학생에게만 알려 주세요.)`}});
+  if(d.ncode)tcall('admin_reissue_code',{p_player:+d.ncode}).then(c=>{if(typeof c==='string'){const p=T&&T.players.find(x=>x.id===+d.ncode);$('cmsg').textContent=c.length===10?`${p?p.nickname:''} 새 개별 코드: ${c} (이전 코드는 더 이상 쓸 수 없습니다. 해당 학생에게만 알려 주세요.)`:c}});
   if(d.edit){const n=T.news.find(x=>x.id===+d.edit);if(n){editId=n.id;delId=null;$('newsStock').value=n.stock===null?'-1':String(n.stock);$('newsText').value=n.body;$('post').textContent='수정 저장';$('editCancel').hidden=false;$('newsText').focus()}}
   if(d.del){const id=+d.del;if(delId===id){delId=null;if(editId===id)endEdit();tcall('admin_delete_news',{p_id:id},'nmsg')}else delId=id}
   down=false;render();
@@ -285,7 +302,7 @@ function endEdit(){editId=null;$('newsText').value='';$('post').textContent='뉴
 ['buy','sell'].forEach(side=>act(side,()=>{ordP={side,s:sel,price:Number($('price').value),qty:Number($('qty').value)};$('msg').textContent=''}));
 act('ordOk',()=>{sPlace()});
 act('ordNo',()=>{ordP=null});
-$('joinBtn').onclick=join;$('rcBtn').onclick=recover;
+$('icBtn').onclick=codeLogin;$('ic').addEventListener('keydown',e=>{if(e.key==='Enter')codeLogin()});$('joinBtn').onclick=join;$('rcBtn').onclick=recover;
 ['jc','nk'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')join()}));
 $('showRc').onclick=()=>{$('rcShow').textContent=TOKEN?`복구 코드: ${TOKEN}`:''};
 $('tLogin').onclick=tLogin;$('tpw').addEventListener('keydown',e=>{if(e.key==='Enter')tLogin()});
@@ -310,6 +327,22 @@ $('windows').addEventListener('input',e=>{const d=e.target.dataset;if(d.wf!==und
 $('addWin').onclick=()=>{wins.push({f:'10:00',t:'10:45'});winsDirty=true;renderWins()};
 $('useHours').onchange=()=>{useDirty=true};
 $('saveWin').onclick=async()=>{const clean=wins.filter(w=>w.f&&w.t);const r=await tcall('admin_set_schedule',{p_use:$('useHours').checked,p_windows:clean},'mmsg');if(typeof r==='string'&&r.startsWith('거래 시간표를 저장')){winsDirty=false;useDirty=false;await pollT()}};
+act('regBtn',async()=>{
+  const lines=$('roster').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(!lines.length){$('rmsg').textContent='명단을 입력하세요.';return}
+  const list=lines.map(l=>{const m=l.split(/[\t,]+|\s+/).filter(Boolean);return {no:m[0]||'',name:m.slice(1).join(' ')}});
+  const r=await tcall('admin_register_students',{p_list:list});
+  if(!r)return;if(!r.ok){$('rmsg').textContent=r.message;return}
+  $('rmsg').textContent=`${r.added}명 등록했습니다.`+(r.skipped.length?` 제외 ${r.skipped.length}건: `+r.skipped.map(x=>`${x.no} ${x.name}(${x.why})`).join(', '):'');
+  if(r.added&&!r.skipped.length)$('roster').value='';
+});
+act('codesBtn',async()=>{
+  const rows=await tcall('admin_list_students');if(!Array.isArray(rows))return;
+  const q=v=>`"${String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`;
+  const t=['학번,이름,개별 코드',...rows.map(x=>[x.no,x.name,x.code].map(q).join(','))].join('\n');
+  const b=$('codeBox');b.hidden=false;b.value=t;b.select();navigator.clipboard?.writeText(t).catch(()=>{});
+  $('rmsg').textContent=`${rows.length}명의 코드표를 복사했습니다. 엑셀·메모장에 붙여 넣어 쓰세요. 다른 사람이 보지 못하게 관리하세요.`;
+});
 act('csv',async()=>{
   const rows=await tcall('admin_trades',{p_limit:20000});if(!Array.isArray(rows))return;
   const q=v=>`"${String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`;
