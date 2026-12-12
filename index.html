@@ -177,7 +177,7 @@ async function pollS(){
   }catch(e){setErr('서버와 연결이 불안정합니다. 잠시 후 다시 시도합니다.')}
   busyS=false;
 }
-function loopS(){if(!TOKEN){setTimeout(loopS,1000);return}pollS().finally(()=>setTimeout(loopS,(document.hidden?8000:3000)+Math.random()*700))}
+function loopS(){if(!TOKEN){setTimeout(loopS,1000);return}pollS().finally(()=>setTimeout(loopS,(document.hidden?8000:(S&&S.market_open?1000:5000))+Math.random()*300))}
 
 async function codeLogin(){
   const c=$('ic').value.trim();if(!c){$('imsg').textContent='개별 코드를 입력하세요.';return}
