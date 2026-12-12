@@ -110,6 +110,10 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div id="rmsg" class="sub" style="margin-top:6px;overflow-wrap:anywhere"></div>
 <textarea id="codeBox" rows="5" style="width:100%;margin-top:6px" hidden readonly></textarea></div>
 <div class="card"><h2>체결 기록</h2><button id="csv">CSV 형식으로 복사</button><textarea id="csvBox" rows="5" style="width:100%;margin-top:8px" hidden readonly></textarea></div>
+<div class="card" style="border-color:#d32f2f"><h2 style="color:#d32f2f">전체 초기화</h2>
+<div class="sub">학생 계정(학번·이름·개별 코드), 주문, 체결, 배당, 뉴스를 모두 영구 삭제하고 시장을 1일차 처음 상태(전 종목 10,000원)로 되돌립니다. 교사 계정과 학생 입장 코드는 유지됩니다. 되돌릴 수 없습니다.</div>
+<div class="row" style="margin-top:8px"><input id="resetTxt" placeholder="확인하려면 '초기화' 입력" style="flex:1;min-width:180px"><button id="resetBtn" style="background:#d32f2f;border-color:#d32f2f;color:#fff" disabled>전체 초기화</button></div>
+<div id="resetMsg" class="sub" style="margin-top:6px"></div></div>
 <div class="card"><button id="tLogout">로그아웃</button></div>
 </div>
 </section>
@@ -327,6 +331,15 @@ $('windows').addEventListener('input',e=>{const d=e.target.dataset;if(d.wf!==und
 $('addWin').onclick=()=>{wins.push({f:'10:00',t:'10:45'});winsDirty=true;renderWins()};
 $('useHours').onchange=()=>{useDirty=true};
 $('saveWin').onclick=async()=>{const clean=wins.filter(w=>w.f&&w.t);const r=await tcall('admin_set_schedule',{p_use:$('useHours').checked,p_windows:clean},'mmsg');if(typeof r==='string'&&r.startsWith('거래 시간표를 저장')){winsDirty=false;useDirty=false;await pollT()}};
+$('resetTxt').oninput=()=>{$('resetBtn').disabled=$('resetTxt').value.trim()!=='초기화'};
+$('resetBtn').onclick=async()=>{
+  if($('resetTxt').value.trim()!=='초기화')return;
+  $('resetBtn').disabled=true;
+  const r=await tcall('admin_reset_all',{p_confirm:'초기화'});
+  $('resetTxt').value='';
+  $('resetMsg').textContent=typeof r==='string'?r:'초기화하지 못했습니다. 연결을 확인하고 다시 시도하세요.';
+  winsDirty=false;useDirty=false;editId=null;delId=null;await pollT();
+};
 act('regBtn',async()=>{
   const lines=$('roster').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   if(!lines.length){$('rmsg').textContent='명단을 입력하세요.';return}
