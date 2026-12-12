@@ -78,6 +78,7 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div id="tlmsg" style="min-height:1.5em;font-weight:600;margin-top:6px"></div>
 </div>
 <div id="TP" hidden>
+<div class="card"><h2 id="tvTitle"></h2><div id="tvChart" style="margin-bottom:10px"></div><h2>매수/매도 주문 현황 <span class="sub">(가격별 합계)</span></h2><div id="tvBook"></div></div>
 <div class="card"><h2>시장 관리</h2>
 <div id="market"><button id="haltAll"></button><button id="next">다음날로 넘어가기</button><button id="rankToggle"></button><button id="nextOk" class="on" hidden>넘어가기 확인</button><button id="haltOne"></button><button id="delist"></button><button id="delistOk" hidden>상장폐지 확인</button></div>
 <div style="margin-top:8px"><label><input type="checkbox" id="useHours"> 거래 시간표 사용 <span class="sub">(체크하면 아래 구간에만 자동으로 열립니다)</span></label></div>
@@ -236,7 +237,7 @@ function rTeacher(){
   const stk=T.stocks,st=stk[sel],names=stk.map(s=>s.name);
   $('day').textContent=`${T.day}일차 · ${T.market_open?'거래 중':'장 마감'}`;
   $('who').textContent='교사 화면';
-  drawStocks(stk);
+  drawStocks(stk);rTV();
   $('divName').textContent=st.name;$('divPrev').textContent=won(st.prev);
   const nm=i=>i===null||i<0?'전체 공지':names[i];
   const cur=$('newsStock').value;$('newsStock').innerHTML=[-1,0,1,2,3].map(i=>`<option value="${i}">${esc(nm(i))}</option>`).join('');$('newsStock').value=cur||'-1';
@@ -251,10 +252,22 @@ function rTeacher(){
   $('total').textContent=`계정 ${T.players.length}개 · 전체 현금 ${won(T.players.reduce((a,p)=>a+p.cash,0))}원 · 체결 ${won(T.trade_count)}건`;
   $('users').innerHTML=table(['순위 · 이름','현금','총자산','계정'],T.players.map(p=>`<tr><td>${p.rank}. ${esc(p.nickname)}</td><td>${won(p.cash)}</td><td>${won(p.asset)}</td><td><button data-susp="${p.id}" data-to="${p.suspended?0:1}">${p.suspended?'정지 해제':'정지'}</button> <button data-remove="${p.id}">${delUser===p.id?'정말 삭제':'삭제'}</button> <button data-ncode="${p.id}">코드 재발급</button></td></tr>`));
 }
+let TV=null;
+function rTV(){
+  const st=T.stocks[sel];$('tvTitle').innerHTML=`${esc(st.name)} ${chg(st)}`;
+  if(!TV||TV.stock!==sel){$('tvChart').innerHTML='<div class="sub">불러오는 중...</div>';$('tvBook').innerHTML='';return}
+  const c=TV.chart,h=c.length?c.map(x=>x[0]):[st.last],mn=Math.min(...h,st.prev),mx=Math.max(...h,st.prev),W=300,H=90,y=v=>mx===mn?H/2:H-5-(v-mn)/(mx-mn)*(H-10);
+  const pts=h.map((v,i)=>`${h.length>1?i/(h.length-1)*W:W/2},${y(v)}`).join(' ');
+  $('tvChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="체결가 그래프"><line x1="0" x2="${W}" y1="${y(st.prev)}" y2="${y(st.prev)}" stroke="currentColor" stroke-width="0.5" stroke-dasharray="3 3" opacity=".6"/>${h.length>1?`<polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${pts}"/>`:`<circle cx="${W/2}" cy="${y(h[0])}" r="2.5" fill="currentColor"/>`}</svg><div class="sub">${c.length?`최근 체결 ${c.length}건`:'아직 체결이 없습니다'} · ${won(mn)}~${won(mx)}원 · 점선은 전일 종가 ${won(st.prev)}원 · 제한폭 ${won(st.lo)}~${won(st.hi)}원 · 오늘 거래량 ${won(TV.vol_today)}주</div>`;
+  const row=(p,q,n,side)=>`<tr><td class="dn">${side==='sell'?`${won(q)}${n>1?` <span class="sub">(${n}건)</span>`:''}`:''}</td><td style="text-align:center"><b>${won(p)}</b></td><td class="up">${side==='buy'?`${won(q)}${n>1?` <span class="sub">(${n}건)</span>`:''}`:''}</td></tr>`;
+  const sl=TV.book.sell,bl=TV.book.buy,sq=sl.reduce((a,x)=>a+x[1],0),bq=bl.reduce((a,x)=>a+x[1],0);
+  $('tvBook').innerHTML=(sl.length||bl.length)?`<table><tr><th>매도 수량</th><th style="text-align:center">가격</th><th>매수 수량</th></tr>${sl.slice(0,10).reverse().map(x=>row(x[0],x[1],x[2],'sell')).join('')}${bl.slice(0,10).map(x=>row(x[0],x[1],x[2],'buy')).join('')}</table><div class="sub">전체 대기: 매도 ${won(sq)}주 · 매수 ${won(bq)}주${sl.length>10||bl.length>10?' (각 10호가까지 표시)':''}</div>`:'<div class="sub">대기 중인 주문이 없습니다.</div>';
+}
+async function pollTV(){try{const v=await rpc('admin_stock_view',{p_stock:sel},await bearer());TV=v;if(T)rTV()}catch(e){}}
 let busyT=false;
 async function pollT(){
   if(busyT||!AUTH)return;busyT=true;
-  try{T=await rpc('admin_get_state',{},await bearer());setErr('');showTeacher();render()}
+  try{T=await rpc('admin_get_state',{},await bearer());setErr('');showTeacher();render();await pollTV()}
   catch(e){if(e.message!=='noauth'){if(e.status===401||e.status===403||e.code==='42501'){AUTH=null;sbAuthSave();showTeacher()}else setErr('서버와 연결이 불안정합니다. 잠시 후 다시 시도합니다.')}}
   busyT=false;
 }
@@ -262,7 +275,7 @@ function loopT(){pollT().finally(()=>setTimeout(loopT,3000))}
 
 /* ---------- 공통 ---------- */
 function render(){if(down)return;TEACHER?rTeacher():rStudent()}
-function pick(i){sel=i;const arr=TEACHER?(T&&T.stocks):(S&&S.stocks);if(arr)$('price').value=arr[i].last;if(!TEACHER)pollS()}
+function pick(i){sel=i;const arr=TEACHER?(T&&T.stocks):(S&&S.stocks);if(arr)$('price').value=arr[i].last;if(!TEACHER)pollS();else{TV=null;if(T)rTV();pollTV()}}
 document.addEventListener('pointerdown',()=>down=true);
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>setTimeout(()=>{down=false;render()},60)));
 document.addEventListener('click',e=>{
