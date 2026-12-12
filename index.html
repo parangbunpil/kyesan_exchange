@@ -165,19 +165,27 @@ function rStudent(){
   $('rankS').innerHTML=S.show_rank&&S.rank?table(['순위 · 이름','총자산'],S.rank.map(e=>`<tr${e.me?' style="font-weight:700"':''}><td>${e.rank}. ${esc(e.nickname)}${e.me?' (나)':''}</td><td>${won(e.asset)}원</td></tr>`)):'<div class="sub">선생님이 순위를 비공개로 설정했습니다.</div>';
   $('ordAsk').hidden=!ordP;if(ordP)$('ordTxt').textContent=`${ordP.side==='buy'?'매수':'매도'}하시겠습니까?`;
 }
-let busyS=false;
-async function pollS(){
+let busyS=false,lastFull=0,needFull=false,nvSeen=null,srSeen=null;
+async function pollS(auto){
   if(busyS||!TOKEN)return;busyS=true;const want=sel;
   try{
-    const s=await rpc('get_state',{p_token:TOKEN,p_stock:want});
+    const full=!auto||!S||!S.market_open||needFull||Date.now()-lastFull>=15000;
+    const s=await rpc(full?'get_state':'get_live',{p_token:TOKEN,p_stock:want});
     if(!s.ok){LS.del('gx_token');TOKEN=null;S=null;show('L');$('imsg').textContent=s.message||'다시 입장해 주세요.';return}
-    s._stock=want;S=s;setErr('');
+    s._stock=want;
+    if(full){S=s;lastFull=Date.now();needFull=false}
+    else{
+      if((nvSeen!==null&&s.nv!==nvSeen)||(srSeen!==null&&s.show_rank!==srSeen)||s.me.cash!==S.me.cash||JSON.stringify(s.me.holdings)!==JSON.stringify(S.me.holdings))needFull=true;
+      S=Object.assign({},S,s,{me:Object.assign({},S.me,s.me)});
+    }
+    if(!full){nvSeen=s.nv;srSeen=s.show_rank}
+    setErr('');
     if(!$('price').value)$('price').value=S.stocks[sel].last;
     render();
   }catch(e){setErr('서버와 연결이 불안정합니다. 잠시 후 다시 시도합니다.')}
-  busyS=false;
+  finally{busyS=false}
 }
-function loopS(){if(!TOKEN){setTimeout(loopS,1000);return}pollS().finally(()=>setTimeout(loopS,(document.hidden?8000:(S&&S.market_open?1000:5000))+Math.random()*300))}
+function loopS(){if(!TOKEN){setTimeout(loopS,1000);return}pollS(true).finally(()=>setTimeout(loopS,(document.hidden?8000:(S&&S.market_open?1000:5000))+Math.random()*300))}
 
 async function codeLogin(){
   const c=$('ic').value.trim();if(!c){$('imsg').textContent='개별 코드를 입력하세요.';return}
