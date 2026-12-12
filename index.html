@@ -32,7 +32,7 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div class="card" style="max-width:460px;margin:24px auto">
 <h2 style="font-size:18px">계산주식거래소</h2>
 <div class="sub">선생님에게 받은 개별 코드를 입력하세요.</div>
-<div class="row" style="margin-top:10px"><input id="ic" maxlength="12" autocomplete="off" placeholder="개별 코드" style="flex:1;min-width:160px;text-transform:uppercase"><button id="icBtn" class="on">입장</button></div>
+<div class="row" style="margin-top:10px"><input id="ic" maxlength="12" autocomplete="off" placeholder="개별 코드(8자리)" style="flex:1;min-width:160px;text-transform:uppercase"><button id="icBtn" class="on">입장</button></div>
 <div id="imsg" style="min-height:1.5em;font-weight:600;margin-top:6px"></div>
 </div></div>
 
@@ -274,7 +274,7 @@ document.addEventListener('click',e=>{
   if(d.wdel!==undefined){wins.splice(+d.wdel,1);winsDirty=true;renderWins()}
   if(d.remove){const id=+d.remove;if(delUser===id){delUser=null;tcall('admin_delete_player',{p_player:id},'cmsg')}else delUser=id}else delUser=null;
   if(d.susp!==undefined)tcall('admin_set_suspended',{p_player:+d.susp,p_susp:d.to==='1'},'cmsg');
-  if(d.ncode)tcall('admin_reissue_code',{p_player:+d.ncode}).then(c=>{if(typeof c==='string'){const p=T&&T.players.find(x=>x.id===+d.ncode);$('cmsg').textContent=c.length===10?`${p?p.nickname:''} 새 개별 코드: ${c} (이전 코드는 더 이상 쓸 수 없습니다. 해당 학생에게만 알려 주세요.)`:c}});
+  if(d.ncode)tcall('admin_reissue_code',{p_player:+d.ncode}).then(c=>{if(typeof c==='string'){const p=T&&T.players.find(x=>x.id===+d.ncode);$('cmsg').textContent=/^[A-Z0-9]{8,10}$/.test(c)?`${p?p.nickname:''} 새 개별 코드: ${c} (이전 코드는 더 이상 쓸 수 없습니다. 해당 학생에게만 알려 주세요.)`:c}});
   if(d.edit){const n=T.news.find(x=>x.id===+d.edit);if(n){editId=n.id;delId=null;$('newsStock').value=n.stock===null?'-1':String(n.stock);$('newsText').value=n.body;$('post').textContent='수정 저장';$('editCancel').hidden=false;$('newsText').focus()}}
   if(d.del){const id=+d.del;if(delId===id){delId=null;if(editId===id)endEdit();tcall('admin_delete_news',{p_id:id},'nmsg')}else delId=id}
   down=false;render();
