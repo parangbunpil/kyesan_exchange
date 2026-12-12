@@ -7,6 +7,7 @@
 <title>계산주식거래소</title>
 <style>
 :root{color-scheme:dark;--bg:#0a1530;--card:#122244;--tx:#f1f5fc;--sub:#a9b8d6;--line:#2b4070;--up:#ff8a8a;--dn:#7cb8ff;--ac:#dce8ff}
+html{overflow-y:scroll}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
 main{max-width:960px;margin:auto;padding:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;overflow-x:auto}
 h2{font-size:15px;margin:0 0 8px}table{width:100%;border-collapse:collapse}td,th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
@@ -36,11 +37,11 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 </div></div>
 
 <div id="APP" hidden>
-<div class="row" style="justify-content:space-between;margin-bottom:8px">
+<div class="row" id="hdr" style="justify-content:space-between;margin-bottom:8px">
 <div><b>계산주식거래소</b> <span class="sub" id="day"></span></div>
 <div class="row" id="tabs"><button id="tabS" class="on">거래소</button><button id="tabH">내 거래 내역</button><button id="tabN">뉴스</button></div>
 </div>
-<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="sub" id="who"></div>
+<div class="row" id="whoRow" style="justify-content:space-between;margin-bottom:8px"><div class="sub" id="who"></div>
 <div class="row" id="lo" hidden><button id="logoutBtn">로그아웃</button><button id="logoutOk" class="on" hidden>로그아웃 확인</button></div></div>
 <div id="err" hidden></div>
 <div id="news"></div>
@@ -69,10 +70,11 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <section id="N" hidden><div id="newsList"></div></section>
 
 <section id="A" hidden>
-<div class="card" id="TL" style="max-width:460px">
-<h2>교사 로그인</h2>
-<div class="fill" style="grid-template-columns:1fr"><label>이메일 <input id="tem" type="email" autocomplete="username"></label><label>비밀번호 <input id="tpw" type="password" autocomplete="current-password"></label></div>
-<div class="row" style="margin-top:8px"><button id="tLogin" class="on" style="flex:1">로그인</button></div>
+<div class="card" id="TL" style="max-width:460px;margin:24px auto">
+<h2 style="font-size:18px">계산주식거래소</h2>
+<div class="sub">교사 계정으로 로그인하세요.</div>
+<div class="row" style="margin-top:10px"><input id="tem" type="email" autocomplete="username" placeholder="이메일" style="flex:1;min-width:160px"></div>
+<div class="row" style="margin-top:8px"><input id="tpw" type="password" autocomplete="current-password" placeholder="비밀번호" style="flex:1;min-width:160px"><button id="tLogin" class="on">로그인</button></div>
 <div id="tlmsg" style="min-height:1.5em;font-weight:600;margin-top:6px"></div>
 </div>
 <div id="TP" hidden>
@@ -214,7 +216,7 @@ async function tcall(fn,args,msgId){
   try{const r=await rpc(fn,args,await bearer());if(msgId&&typeof r==='string')$(msgId).textContent=r;await pollT();return r}
   catch(e){if(e.message==='noauth')return null;if(e.status===401||e.status===403||e.code==='42501'){AUTH=null;sbAuthSave();showTeacher();return null}if(msgId)$(msgId).textContent='요청을 보내지 못했습니다. 연결을 확인하세요.';return null}
 }
-function showTeacher(){const on=!!AUTH&&!!T;$('TL').hidden=!!AUTH;$('TP').hidden=!AUTH;if(!AUTH){T=null}}
+function showTeacher(){$('TL').hidden=!!AUTH;$('TP').hidden=!AUTH;$('hdr').hidden=!AUTH;$('whoRow').hidden=!AUTH;$('stocks').hidden=!AUTH;if(!AUTH){T=null}}
 async function tLogin(){
   const em=$('tem').value.trim(),pw=$('tpw').value;if(!em||!pw){$('tlmsg').textContent='이메일과 비밀번호를 입력하세요.';return}
   $('tLogin').disabled=true;$('tlmsg').textContent='';
