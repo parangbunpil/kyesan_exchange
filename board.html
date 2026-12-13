@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>계산주식거래소 전광판</title>
+<style>
+:root{--u:min(1vw,1.78vh);color-scheme:dark;--bg:#0a1530;--card:#122244;--tx:#f1f5fc;--sub:#a9b8d6;--line:#2b4070;--up:#ff8a8a;--dn:#7cb8ff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;padding:2vh 2vw;gap:2vh}
+header{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(var(--u)*3);font-weight:700}
+header .sub{color:var(--sub);font-weight:500;font-size:.7em}
+#grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:2vh 2vw}
+.c{overflow:hidden;background:var(--card);border:2px solid var(--line);border-radius:1.5vw;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:1vh 1vw;min-width:0}
+.nm{font-size:calc(var(--u)*3);font-weight:700}
+.pr{font-size:calc(var(--u)*6.2);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.pr small{font-size:.45em;font-weight:600;margin-left:.15em}
+.ch{font-size:calc(var(--u)*3.5);font-weight:700;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}.eq{color:var(--sub)}
+.st{font-size:calc(var(--u)*2.2);color:var(--sub);font-weight:600;min-height:1.3em}
+#news{border:2px solid var(--line);background:var(--card);border-radius:1.2vw;padding:1.4vh 2vw;font-size:calc(var(--u)*2.8);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .35s;min-height:1.6em}
+#news .tag{color:var(--sub);margin-right:.6em}
+#news.fade{opacity:0}
+#lock{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:2vh;z-index:5;font-size:calc(var(--u)*2.4)}
+#lock input{font-size:1.2em;text-align:center;letter-spacing:.2em;width:12em;padding:.4em;border-radius:.4em;border:2px solid var(--line);background:var(--card);color:var(--tx)}
+#lock button{font-size:1em;padding:.4em 1.2em;border-radius:.4em;border:2px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer}
+#lock .e{color:var(--up);min-height:1.4em}
+#off{position:fixed;right:1.2vw;bottom:.6vh;font-size:14px;color:var(--sub)}
+</style>
+</head>
+<body>
+<header><span>계산주식거래소</span><span class="sub" id="meta">연결 중...</span></header>
+<div id="grid"></div>
+<div id="news">📰 기사를 기다리는 중입니다.</div>
+<div id="off"></div>
+<div id="lock"><div>전광판 암호를 입력하세요</div><input id="pw" type="password" autocomplete="off"><button id="go">확인</button><div class="e" id="pe"></div></div>
+<script>
+const SB='https://vjatvsztfnykxbrorxvo.supabase.co',KEY='sb_publishable_EdNqC1Exh0zt8xMfLSJKSQ_q2i5IIid';
+const ROTATE_MS=20000,POLL_MS=3000,KEEP=5;
+const won=n=>Number(n).toLocaleString('ko-KR');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D=null,idx=0,topId=null,timer=null,fails=0,KEYV='',pt=null;
+const ld=()=>{try{return localStorage.getItem('boardKey')||''}catch(e){return ''}};
+const sv=v=>{try{v?localStorage.setItem('boardKey',v):localStorage.removeItem('boardKey')}catch(e){}};
+KEYV=ld();
+function lock(show,msg){document.getElementById('lock').style.display=show?'flex':'none';document.getElementById('pe').textContent=msg||'';if(show)document.getElementById('pw').focus()}
+function submitKey(){KEYV=document.getElementById('pw').value.trim();document.getElementById('pw').value='';poll()}
+document.getElementById('go').onclick=submitKey;document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')submitKey()};
+function card(s){
+  if(s.delisted)return `<div class="c"><div class="nm">${esc(s.name)}</div><div class="pr eq">0<small>원</small></div><div class="ch eq">&nbsp;</div><div class="st">상장폐지</div></div>`;
+  const r=(s.last-s.prev)/s.prev*100,cl=r>0?'up':r<0?'dn':'eq',arrow=r>0?'▲ +':r<0?'▼ ':'';
+  return `<div class="c"><div class="nm">${esc(s.name)}</div><div class="pr ${cl}">${won(s.last)}<small>원</small></div><div class="ch ${cl}">${arrow}${r.toFixed(2)}%</div><div class="st">${s.halt?'거래정지':'&nbsp;'}</div></div>`;
+}
+function label(n){return n.stock===null||n.stock===undefined?'공지':(D.stocks.find(s=>s.id===n.stock)||{}).name||''}
+function showNews(){
+  const el=document.getElementById('news');if(!D)return;
+  if(!D.news.length){el.textContent='📰 오늘 발행된 기사가 아직 없습니다.';return}
+  const list=D.news.slice(0,KEEP);if(idx>=list.length)idx=0;const n=list[idx];
+  el.classList.add('fade');
+  setTimeout(()=>{el.innerHTML=`<span class="tag">📰 [${esc(label(n))}]</span>${esc(n.body)}`;el.classList.remove('fade')},350);
+}
+function restart(){clearInterval(timer);timer=setInterval(()=>{if(!D||!D.news.length)return;idx=(idx+1)%Math.min(KEEP,D.news.length);showNews()},ROTATE_MS)}
+async function poll(){
+  try{
+    const r=await fetch(`${SB}/rest/v1/rpc/get_board`,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_key:KEYV}),cache:'no-store'});
+    const j=await r.json();
+    if(j&&j.ok===false){sv('');lock(true,KEYV?'암호가 맞지 않습니다.':'');KEYV='';return}
+    if(!j||!j.ok)throw 0;
+    if(KEYV){sv(KEYV);lock(false)}else{lock(true);return}
+    D=j;fails=0;document.getElementById('off').textContent='';
+    document.getElementById('meta').textContent=`${j.day}일차`;
+    document.getElementById('grid').innerHTML=j.stocks.map(card).join('');
+    const newTop=j.news.length?j.news[0].id:null;
+    if(newTop!==topId||!j.news.length&&!document.getElementById('news').textContent.includes('오늘')){topId=newTop;idx=0;showNews();restart()}
+  }catch(e){fails++;if(fails>=2)document.getElementById('off').textContent='연결이 불안정합니다. 마지막 화면을 표시 중입니다.'}
+}
+if(!KEYV)lock(true);else poll();setInterval(()=>{if(KEYV)poll()},POLL_MS);
+</script>
+</body>
+</html>
