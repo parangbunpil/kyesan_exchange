@@ -38,7 +38,7 @@ header .sub{color:var(--sub);font-weight:500;font-size:.7em}
 <div id="lock"><div>전광판 암호를 입력하세요</div><input id="pw" type="password" autocomplete="off"><button id="go">확인</button><div class="e" id="pe"></div></div>
 <script>
 const SB='https://vjatvsztfnykxbrorxvo.supabase.co',KEY='sb_publishable_EdNqC1Exh0zt8xMfLSJKSQ_q2i5IIid';
-const ROTATE_MS=20000,POLL_MS=3000,KEEP=5;
+const ROTATE_MS=10000,POLL_MS=1000,KEEP=5;
 const won=n=>Number(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D=null,idx=0,topId=null,timer=null,fails=0,KEYV='',pt=null;
