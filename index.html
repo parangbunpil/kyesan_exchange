@@ -91,7 +91,8 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div class="row" style="margin-top:8px"><label>전일 종가(<b id="divPrev"></b>원)의 <input id="divPct" type="number" min="1" value="20" style="width:80px">%</label><button id="divCalc">금액 계산</button></div>
 <div id="amsg" class="sub"></div></div>
 <div class="card"><h2>뉴스</h2>
-<div class="row"><select id="newsStock" aria-label="뉴스 대상"></select><input id="newsText" maxlength="500" placeholder="뉴스·공지 내용" style="flex:1;min-width:200px"><button id="post">뉴스 발행</button><button id="editCancel" hidden>수정 취소</button></div>
+<div class="row"><select id="newsStock" aria-label="뉴스 대상"></select><input id="newsText" maxlength="500" placeholder="기사 제목 (공지는 내용)" style="flex:1;min-width:200px"><button id="post">뉴스 발행</button><button id="editCancel" hidden>수정 취소</button></div>
+<textarea id="newsDetail" rows="3" maxlength="3000" placeholder="세부 기사 (선택) — 제목을 누르면 학생에게 보이는 내용" style="width:100%;margin-top:6px"></textarea>
 <div id="nmsg" class="sub"></div>
 <h2 style="margin-top:10px">발행한 뉴스</h2><div id="newsAdmin" style="max-height:260px;overflow:auto"></div></div>
 <div class="card"><h2>계정 관리</h2>
@@ -137,8 +138,14 @@ const hm=t=>String(t||'').slice(0,5);
 
 /* ---------- 공통 화면 조각 ---------- */
 function drawStocks(arr){$('stocks').innerHTML=arr.map((s,i)=>`<button data-stock="${i}" class="${i===sel?'on':''}">${esc(s.name)}${s.delisted?' (상장폐지)':s.halt?' (정지)':''}<br>${chg(s)}</button>`).join('')}
+const OPEN=new Set(),DET={};
+function newsTitle(n){
+  if(!n.has_detail)return esc(n.body);
+  const o=OPEN.has(n.id);
+  return `<span data-news="${n.id}" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px">${esc(n.body)} ${o?'▴':'▾'}</span>${o?`<div style="white-space:pre-wrap;margin:6px 0 2px;padding:8px 10px;background:rgba(255,255,255,.06);border-radius:8px;font-size:14px">${DET[n.id]===undefined?'<span class="sub">불러오는 중...</span>':esc(DET[n.id])}</div>`:''}`;
+}
 function drawNewsLists(list,names){
-  $('newsList').innerHTML=names.map((nm,i)=>{const l=list.filter(n=>n.stock===i);return `<div class="card"><h2>${esc(nm)}</h2>${l.length?l.map(n=>`<div style="border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere"><span class="sub">${n.day}일차 ${hm(n.time)}</span>&nbsp; ${esc(n.body)}</div>`).join(''):'<div class="sub">아직 뉴스가 없습니다.</div>'}</div>`}).join('');
+  $('newsList').innerHTML=names.map((nm,i)=>{const l=list.filter(n=>n.stock===i);return `<div class="card"><h2>${esc(nm)}</h2>${l.length?l.map(n=>`<div style="border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere"><span class="sub">${n.day}일차 ${hm(n.time)}</span>&nbsp; ${newsTitle(n)}</div>`).join(''):'<div class="sub">아직 뉴스가 없습니다.</div>'}</div>`}).join('');
 }
 
 /* ---------- 학생 ---------- */
@@ -148,7 +155,7 @@ function rStudent(){
   $('day').textContent=`${S.day}일차 · ${S.market_open?'거래 중':'장 마감'}`;
   $('who').textContent=`${me.nickname}${me.suspended?' · 정지된 계정입니다':''}`;$('lo').hidden=false;
   const notice=S.news.find(n=>n.stock===null),latest=S.news.find(n=>n.stock===sel);
-  const line=(icon,label,n)=>`<div style="overflow-wrap:anywhere">${icon} <b>[${esc(label)}]</b> ${n?esc(n.body):'<span class="sub">아직 없습니다.</span>'}</div>`;
+  const line=(icon,label,n)=>`<div style="overflow-wrap:anywhere">${icon} <b>[${esc(label)}]</b> ${n?newsTitle(n):'<span class="sub">아직 없습니다.</span>'}</div>`;
   $('news').innerHTML=`<div class="card">${line('📢','전체 공지',notice)}${line('📰',st.name,latest)}</div>`;
   drawNewsLists(S.news,names);
   drawStocks(stk);
@@ -249,7 +256,7 @@ function rTeacher(){
   $('divName').textContent=st.name;$('divPrev').textContent=won(st.prev);
   const nm=i=>i===null||i<0?'전체 공지':names[i];
   const cur=$('newsStock').value;$('newsStock').innerHTML=[-1,0,1,2,3].map(i=>`<option value="${i}">${esc(nm(i))}</option>`).join('');$('newsStock').value=cur||'-1';
-  $('newsAdmin').innerHTML=T.news.length?T.news.map(n=>`<div class="row" style="flex-wrap:nowrap;border-top:1px solid var(--line);padding:4px 0"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><span class="sub">[${esc(nm(n.stock))}] ${n.day}일차 ${hm(n.time)}</span> ${esc(n.body)}</div><button data-edit="${n.id}">수정</button><button data-del="${n.id}">${delId===n.id?'정말 삭제':'삭제'}</button></div>`).join(''):'<div class="sub">없음</div>';
+  $('newsAdmin').innerHTML=T.news.length?T.news.map(n=>`<div class="row" style="flex-wrap:nowrap;border-top:1px solid var(--line);padding:4px 0"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><span class="sub">[${esc(nm(n.stock))}] ${n.day}일차 ${hm(n.time)}</span> ${esc(n.body)}${n.has_detail?' <span class="sub">[세부 기사 있음]</span>':''}</div><button data-edit="${n.id}">수정</button><button data-del="${n.id}">${delId===n.id?'정말 삭제':'삭제'}</button></div>`).join(''):'<div class="sub">없음</div>';
   $('haltAll').textContent=T.market_open?'지금 마감하기':'지금 개장하기';$('autoBtn').hidden=T.override===null;
   if(!winsDirty){wins=T.windows.map(w=>({f:w.f,t:w.t}));renderWins()}
   if(!useDirty)$('useHours').checked=T.use_schedule;
@@ -287,8 +294,9 @@ function pick(i){sel=i;const arr=TEACHER?(T&&T.stocks):(S&&S.stocks);if(arr)$('p
 document.addEventListener('pointerdown',()=>down=true);
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>setTimeout(()=>{down=false;render()},60)));
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-stock],[data-price],[data-cancel],[data-susp],[data-edit],[data-del],[data-remove],[data-ncode],[data-wdel]');if(!el)return;
+  const el=e.target.closest('[data-stock],[data-price],[data-cancel],[data-susp],[data-edit],[data-del],[data-remove],[data-ncode],[data-wdel],[data-news]');if(!el)return;
   const d=el.dataset;
+  if(d.news){const id=+d.news;if(OPEN.has(id)){OPEN.delete(id);delete DET[id]}else{OPEN.add(id);rpc('get_news_detail',{p_token:TOKEN,p_id:id}).then(r=>{if(r&&r.ok){DET[id]=r.detail||'세부 기사가 없습니다.'}else{OPEN.delete(id);setErr('세부 기사를 불러오지 못했습니다.')}render()}).catch(()=>{OPEN.delete(id);setErr('세부 기사를 불러오지 못했습니다. 잠시 후 다시 눌러 보세요.');render()})}}
   if(d.stock!==undefined)pick(+d.stock);
   if(d.price)$('price').value=d.price;
   if(d.cancel){rpc('cancel_order',{p_token:TOKEN,p_order:+d.cancel}).then(m=>{$('msg').textContent=m;pollS()}).catch(()=>{$('msg').textContent='취소하지 못했습니다. 연결을 확인하세요.'})}
@@ -296,12 +304,12 @@ document.addEventListener('click',e=>{
   if(d.remove){const id=+d.remove;if(delUser===id){delUser=null;tcall('admin_delete_player',{p_player:id},'cmsg')}else delUser=id}else delUser=null;
   if(d.susp!==undefined)tcall('admin_set_suspended',{p_player:+d.susp,p_susp:d.to==='1'},'cmsg');
   if(d.ncode)tcall('admin_reissue_code',{p_player:+d.ncode}).then(c=>{if(typeof c==='string'){const p=T&&T.players.find(x=>x.id===+d.ncode);$('cmsg').textContent=/^[A-Z0-9]{8,10}$/.test(c)?`${p?p.nickname:''} 새 개별 코드: ${c} (이전 코드는 더 이상 쓸 수 없습니다. 해당 학생에게만 알려 주세요.)`:c}});
-  if(d.edit){const n=T.news.find(x=>x.id===+d.edit);if(n){editId=n.id;delId=null;$('newsStock').value=n.stock===null?'-1':String(n.stock);$('newsText').value=n.body;$('post').textContent='수정 저장';$('editCancel').hidden=false;$('newsText').focus()}}
+  if(d.edit){const n=T.news.find(x=>x.id===+d.edit);if(n){editId=n.id;delId=null;$('newsStock').value=n.stock===null?'-1':String(n.stock);$('newsText').value=n.body;$('newsDetail').value=n.detail||'';$('post').textContent='수정 저장';$('editCancel').hidden=false;$('newsText').focus()}}
   if(d.del){const id=+d.del;if(delId===id){delId=null;if(editId===id)endEdit();tcall('admin_delete_news',{p_id:id},'nmsg')}else delId=id}
   down=false;render();
 });
 const act=(id,fn)=>$(id).onclick=()=>{fn();down=false;render()};
-function endEdit(){editId=null;$('newsText').value='';$('post').textContent='뉴스 발행';$('editCancel').hidden=true}
+function endEdit(){editId=null;$('newsText').value='';$('newsDetail').value='';$('post').textContent='뉴스 발행';$('editCancel').hidden=true}
 ['buy','sell'].forEach(side=>act(side,()=>{ordP={side,s:sel,price:Number($('price').value),qty:Number($('qty').value)};$('msg').textContent=''}));
 act('ordOk',()=>{sPlace()});
 act('ordNo',()=>{ordP=null});
@@ -321,8 +329,8 @@ act('nextOk',()=>{if(!armNext)return;armNext=false;tcall('admin_next_day',{},'mm
 act('divCalc',()=>{if(!T)return;const st=T.stocks[sel],pc=Number($('divPct').value);if(!(pc>0)){$('amsg').textContent='퍼센트를 입력하세요.';return}const v=Math.max(50,Math.round(st.prev*pc/100/50)*50);$('div').value=v;$('amsg').textContent=`${st.name}: 전일 종가 ${won(st.prev)}원의 ${pc}% ≈ 1주당 ${won(v)}원 (50원 단위 반올림)`});
 act('pay',()=>{if(!T)return;const st=T.stocks[sel];if(st.delisted){$('amsg').textContent='상장폐지된 종목에는 배당을 지급할 수 없습니다.';return}if(st.paid_today){armPay=null;$('amsg').textContent=`${st.name}: ${T.day}일차에 이미 배당을 지급했습니다. 중복 지급은 막혀 있습니다.`;return}const v=dividend();if(!v){armPay=null;$('amsg').textContent='배당금은 1 이상의 정수로 입력하세요.';return}armPay=payKey();$('amsg').textContent=`${st.name}에 1주당 ${won(v)}원을 지급하려면 '지급 확인'을 누르세요.`});
 act('payOk',()=>{const v=dividend();if(!T||!v||armPay!==payKey())return;armPay=null;tcall('admin_pay_dividend',{p_stock:sel,p_per_share:v},'amsg')});
-act('post',()=>{const t=$('newsText').value.trim();if(!t){$('nmsg').textContent='내용을 입력하세요.';return}const target=Number($('newsStock').value);
-  if(editId!==null){const id=editId;endEdit();tcall('admin_edit_news',{p_id:id,p_body:t},'nmsg')}else{$('newsText').value='';tcall('admin_post_news',{p_stock:target<0?null:target,p_body:t},'nmsg')}});
+act('post',()=>{const t=$('newsText').value.trim();if(!t){$('nmsg').textContent='제목을 입력하세요.';return}const dt=$('newsDetail').value.trim(),target=Number($('newsStock').value);
+  if(editId!==null){const id=editId;endEdit();tcall('admin_edit_news',{p_id:id,p_body:t,p_detail:dt},'nmsg')}else{$('newsText').value='';$('newsDetail').value='';tcall('admin_post_news',{p_stock:target<0?null:target,p_body:t,p_detail:dt},'nmsg')}});
 act('editCancel',endEdit);
 $('windows').addEventListener('input',e=>{const d=e.target.dataset;if(d.wf!==undefined){wins[+d.wf].f=e.target.value;winsDirty=true}if(d.wt!==undefined){wins[+d.wt].t=e.target.value;winsDirty=true}});
 $('addWin').onclick=()=>{wins.push({f:'10:00',t:'10:45'});winsDirty=true;renderWins()};
