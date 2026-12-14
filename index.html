@@ -105,6 +105,10 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div id="rmsg" class="sub" style="margin-top:6px;overflow-wrap:anywhere"></div>
 <textarea id="codeBox" rows="5" style="width:100%;margin-top:6px" hidden readonly></textarea></div>
 <div class="card"><h2>체결 기록</h2><button id="csv">CSV 형식으로 복사</button><textarea id="csvBox" rows="5" style="width:100%;margin-top:8px" hidden readonly></textarea></div>
+<div class="card" style="border-color:#d9a441"><h2 style="color:#ffd27a">부분 초기화 (명단·코드 유지)</h2>
+<div class="sub">학생 계정(학번·이름·개별 코드)은 그대로 두고, 현금 600,000원·종목별 10주, 전 종목 10,000원, 1일차로 되돌립니다. 주문, 체결, 배당, 뉴스는 삭제됩니다. 되돌릴 수 없습니다.</div>
+<div class="row" style="margin-top:8px"><input id="softTxt" placeholder="확인하려면 '부분초기화' 입력" style="flex:1;min-width:180px"><button id="softBtn" style="background:#b8860b;border-color:#b8860b;color:#fff" disabled>부분 초기화</button></div>
+<div id="softMsg" class="sub" style="margin-top:6px"></div></div>
 <div class="card" style="border-color:#c0504f"><h2 style="color:#ff9a9a">전체 초기화</h2>
 <div class="sub">학생 계정(학번·이름·개별 코드), 주문, 체결, 배당, 뉴스를 모두 영구 삭제하고 시장을 1일차 처음 상태(전 종목 10,000원)로 되돌립니다. 교사 계정과 학생 입장 코드는 유지됩니다. 되돌릴 수 없습니다.</div>
 <div class="row" style="margin-top:8px"><input id="resetTxt" placeholder="확인하려면 '초기화' 입력" style="flex:1;min-width:180px"><button id="resetBtn" style="background:#d32f2f;border-color:#d32f2f;color:#fff" disabled>전체 초기화</button></div>
@@ -336,6 +340,15 @@ $('windows').addEventListener('input',e=>{const d=e.target.dataset;if(d.wf!==und
 $('addWin').onclick=()=>{wins.push({f:'10:00',t:'10:45'});winsDirty=true;renderWins()};
 $('useHours').onchange=()=>{useDirty=true};
 $('saveWin').onclick=async()=>{const clean=wins.filter(w=>w.f&&w.t);const r=await tcall('admin_set_schedule',{p_use:$('useHours').checked,p_windows:clean},'mmsg');if(typeof r==='string'&&r.startsWith('거래 시간표를 저장')){winsDirty=false;useDirty=false;await pollT()}};
+$('softTxt').oninput=()=>{$('softBtn').disabled=$('softTxt').value.trim()!=='부분초기화'};
+$('softBtn').onclick=async()=>{
+  if($('softTxt').value.trim()!=='부분초기화')return;
+  $('softBtn').disabled=true;
+  const r=await tcall('admin_reset_keep_players',{p_confirm:'부분초기화'});
+  $('softTxt').value='';
+  $('softMsg').textContent=typeof r==='string'?r:'부분 초기화하지 못했습니다. 연결을 확인하고 다시 시도하세요.';
+  winsDirty=false;useDirty=false;editId=null;delId=null;await pollT();
+};
 $('resetTxt').oninput=()=>{$('resetBtn').disabled=$('resetTxt').value.trim()!=='초기화'};
 $('resetBtn').onclick=async()=>{
   if($('resetTxt').value.trim()!=='초기화')return;
