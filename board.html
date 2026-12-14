@@ -69,11 +69,11 @@ async function poll(){
     if(j&&j.ok===false){sv('');lock(true,KEYV?'암호가 맞지 않습니다.':'');KEYV='';return}
     if(!j||!j.ok)throw 0;
     if(KEYV){sv(KEYV);lock(false)}else{lock(true);return}
-    D=j;fails=0;document.getElementById('off').textContent='';
+    D=j;D.news=(j.news||[]).filter(n=>n.stock!==null&&n.stock!==undefined);fails=0;document.getElementById('off').textContent='';
     document.getElementById('meta').textContent=`${j.day}일차`;
     document.getElementById('grid').innerHTML=j.stocks.map(card).join('');
-    const newTop=j.news.length?j.news[0].id:null;
-    if(newTop!==topId||!j.news.length&&!document.getElementById('news').textContent.includes('오늘')){topId=newTop;idx=0;showNews();restart()}
+    const newTop=D.news.length?D.news[0].id:null;
+    if(newTop!==topId||!D.news.length&&!document.getElementById('news').textContent.includes('오늘')){topId=newTop;idx=0;showNews();restart()}
   }catch(e){fails++;if(fails>=2)document.getElementById('off').textContent='연결이 불안정합니다. 마지막 화면을 표시 중입니다.'}
 }
 if(!KEYV)lock(true);else poll();setInterval(()=>{if(KEYV)poll()},POLL_MS);
