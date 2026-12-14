@@ -107,7 +107,12 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div class="card"><h2>체결 기록</h2><button id="csv">CSV 형식으로 복사</button><textarea id="csvBox" rows="5" style="width:100%;margin-top:8px" hidden readonly></textarea></div>
 <div class="card"><h2>유상증자 (회사 계정이 신주를 매도)</h2>
 <div class="sub">선택한 종목의 회사 계정에 신주를 추가하고, 시작 가격부터 간격만큼 올려 가며 한 가격당 수량씩 매도 주문을 올립니다. 총 발행 주식이 늘어납니다. 뉴스는 따로 발행하세요.</div>
-<div class="row" style="margin-top:8px;gap:6px"><select id="isSt"></select><input id="isQty" type="number" min="1" placeholder="증자 주수" style="width:100px"><input id="isStart" type="number" step="50" placeholder="시작 가격" style="width:100px"><input id="isStep" type="number" step="50" value="50" placeholder="가격 간격" style="width:90px"><input id="isLot" type="number" min="1" value="10" placeholder="한 가격당 수량" style="width:110px"></div>
+<div class="row" style="margin-top:8px;gap:10px;flex-wrap:wrap;align-items:flex-end">
+<label class="sub" style="display:flex;flex-direction:column;gap:3px">종목<select id="isSt" style="min-width:130px"></select></label>
+<label class="sub" style="display:flex;flex-direction:column;gap:3px">증자 주수<input id="isQty" type="number" min="1" placeholder="예: 80" style="width:130px"></label>
+<label class="sub" style="display:flex;flex-direction:column;gap:3px">시작 가격(원)<input id="isStart" type="number" step="50" placeholder="예: 10000" style="width:140px"></label>
+<label class="sub" style="display:flex;flex-direction:column;gap:3px">가격 간격(원)<input id="isStep" type="number" step="50" value="50" style="width:140px"></label>
+<label class="sub" style="display:flex;flex-direction:column;gap:3px">한 가격당 수량(주)<input id="isLot" type="number" min="1" value="10" style="width:150px"></label></div>
 <div class="row" style="margin-top:8px"><button id="isPrev">미리보기</button><button id="isGo" disabled>증자 실행</button></div>
 <div id="isMsg" class="sub" style="margin-top:6px"></div></div>
 <div class="card" style="border-color:#d9a441"><h2 style="color:#ffd27a">부분 초기화 (명단·코드 유지)</h2>
