@@ -53,7 +53,7 @@ function card(s){
   const r=(s.last-s.prev)/s.prev*100,cl=r>0?'up':r<0?'dn':'eq',arrow=r>0?'▲ +':r<0?'▼ ':'';
   return `<div class="c"><div class="nm">${esc(s.name)}</div><div class="pr ${cl}">${won(s.last)}<small>원</small></div><div class="ch ${cl}">${arrow}${r.toFixed(2)}%</div><div class="st">${s.halt?'거래정지':'&nbsp;'}</div></div>`;
 }
-function label(n){return n.stock===null||n.stock===undefined?'공지':(D.stocks.find(s=>s.id===n.stock)||{}).name||''}
+function label(n){if(n.stock===-2)return '리포트';return n.stock===null||n.stock===undefined?'공지':(D.stocks.find(s=>s.id===n.stock)||{}).name||''}
 function showNews(){
   const el=document.getElementById('news');if(!D)return;
   if(!D.news.length){el.textContent='📰 오늘 발행된 기사가 아직 없습니다.';return}
