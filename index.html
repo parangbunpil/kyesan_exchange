@@ -80,12 +80,15 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div id="TP" hidden>
 <div class="card"><h2 id="tvTitle"></h2><div id="tvChart" style="margin-bottom:10px"></div><h2>매수/매도 주문 현황 <span class="sub">(가격별 합계)</span></h2><div id="tvBook"></div></div>
 <div class="card"><h2>시장 관리</h2>
-<div id="market"><button id="haltAll"></button><button id="next">다음날로 넘어가기</button><button id="rankToggle"></button><button id="nextOk" class="on" hidden>넘어가기 확인</button><button id="haltOne"></button><button id="delist"></button><button id="delistOk" hidden>상장폐지 확인</button></div><div id="badgeRow"><input id="badgeTxt" maxlength="4" placeholder="종목 표시 문구 (4글자)" autocomplete="off"><button id="badgeSet">문구 표시</button><button id="badgeClr">문구 지우기</button></div><div id="splitRow"><select id="splitRatio"><option value="2">1:2</option><option value="5">1:5</option><option value="10">1:10</option></select><button id="split">현재 종목 액면분할</button><button id="splitOk" hidden>분할 확인</button></div><div id="listRow" class="row" style="margin-top:6px"><input id="lsName" maxlength="12" placeholder="회사명" autocomplete="off" style="width:90px"><input id="lsPrice" type="number" step="50" min="50" placeholder="상장 가격" style="width:90px"><input id="lsQty" type="number" min="1" max="5000" placeholder="주식 수" style="width:80px"><label style="white-space:nowrap"><input type="checkbox" id="lsFree" checked> 당일 상·하한가 없음</label><button id="lsGo">종목 상장</button><button id="lsOk" hidden>상장 확인</button></div>
-<div style="margin-top:8px"><label><input type="checkbox" id="useHours"> 거래 시간표 사용 <span class="sub">(체크하면 아래 구간에만 자동으로 열립니다)</span></label></div>
-<div id="windows" style="margin-top:6px"></div>
-<div class="row" style="margin-top:6px"><button id="addWin">+ 구간 추가</button><button id="saveWin">시간표 저장</button><button id="autoBtn" hidden>시간표대로 되돌리기</button></div>
+<div id="market"><button id="haltAll"></button><button id="next">다음날로 넘어가기</button><button id="rankToggle"></button><button id="nextOk" class="on" hidden>넘어가기 확인</button><button id="haltOne"></button><button id="delist"></button><button id="delistOk" hidden>상장폐지 확인</button></div><div id="badgeRow"><input id="badgeTxt" maxlength="4" placeholder="종목 표시 문구 (4글자)" autocomplete="off"><button id="badgeSet">문구 표시</button><button id="badgeClr">문구 지우기</button></div>
 <div id="mmsg" class="sub" style="margin-top:6px"></div>
 </div>
+<div class="card"><h2>액면분할</h2><div class="sub">먼저 해당 종목의 거래를 정지한 뒤 분할하고, 끝나면 거래를 재개하세요.</div><div id="splitRow" style="margin-top:0"><select id="splitRatio"><option value="2">1:2</option><option value="5">1:5</option><option value="10">1:10</option></select><button id="split">현재 종목 액면분할</button><button id="splitOk" hidden>분할 확인</button></div><div id="smsg" class="sub" style="margin-top:6px"></div></div>
+<div class="card"><h2>거래 시간표</h2><div><label><input type="checkbox" id="useHours"> 거래 시간표 사용 <span class="sub">(체크하면 아래 구간에만 자동으로 열립니다)</span></label></div>
+<div id="windows" style="margin-top:6px"></div>
+<div class="row" style="margin-top:6px"><button id="addWin">+ 구간 추가</button><button id="saveWin">시간표 저장</button><button id="autoBtn" hidden>시간표대로 되돌리기</button></div>
+<div id="wmsg" class="sub" style="margin-top:6px"></div></div>
+<div class="card"><h2>종목 상장</h2><div class="sub">새 회사를 만들고 주식을 공모가에 매도 주문으로 냅니다. 한 번 상장하면 되돌릴 수 없습니다.</div><div id="listRow" class="row"><input id="lsName" maxlength="12" placeholder="회사명" autocomplete="off" style="width:90px"><input id="lsPrice" type="number" step="50" min="50" placeholder="상장 가격" style="width:90px"><input id="lsQty" type="number" min="1" max="5000" placeholder="주식 수" style="width:80px"><label style="white-space:nowrap"><input type="checkbox" id="lsFree" checked> 당일 상·하한가 없음</label><button id="lsGo">종목 상장</button><button id="lsOk" hidden>상장 확인</button></div><div id="lmsg" class="sub" style="margin-top:6px"></div></div>
 <div class="card"><h2>배당금 지급</h2>
 <div class="row"><label><b id="divName"></b>에 1주당 배당금 <input id="div" type="number" min="1" value="100"></label><button id="pay">배당 지급</button><button id="payOk" class="on" hidden>지급 확인</button></div>
 <div class="row" style="margin-top:8px"><label>전일 종가(<b id="divPrev"></b>원)의 <input id="divPct" type="number" min="1" value="20" style="width:80px">%</label><button id="divCalc">금액 계산</button></div>
@@ -353,11 +356,11 @@ $('icBtn').onclick=codeLogin;$('ic').addEventListener('keydown',e=>{if(e.key==='
 $('tLogout').onclick=()=>{AUTH=null;sbAuthSave();T=null;showTeacher()};
 
 act('haltAll',()=>{if(T)tcall('admin_set_override',{p_open:!T.market_open},'mmsg')});
-act('autoBtn',()=>{tcall('admin_set_override',{p_open:null},'mmsg')});
-act('badgeSet',()=>{if(T)tcall('admin_set_badge',{p_stock:sel,p_text:$('badgeTxt').value},'mmsg')});act('badgeClr',()=>{if(T){$('badgeTxt').value='';tcall('admin_set_badge',{p_stock:sel,p_text:''},'mmsg')}});act('split',()=>{if(!T)return;const st=T.stocks[sel],r=Number($('splitRatio').value),u=50*r;if(st.delisted){$('mmsg').textContent=`${st.name}: 상장폐지된 종목입니다.`;return}if(!st.halt){$('mmsg').textContent=`${st.name}: 먼저 '현재 종목 거래 정지'를 누른 뒤 분할하세요.`;return}if(st.last%u||st.prev%u){$('mmsg').textContent=`${st.name}: 현재가 ${won(st.last)}원, 전일 종가 ${won(st.prev)}원이 모두 ${won(u)}원의 배수여야 1:${r} 분할을 할 수 있습니다.`;return}armSplit=sel;$('splitOk').hidden=false;$('mmsg').textContent=`${st.name}: 1:${r} 분할하면 현재가 ${won(st.last)}원 → ${won(st.last/r)}원, 보유 수량 ${r}배, 미체결 주문은 모두 취소됩니다. 진행하려면 '분할 확인'을 누르세요.`});
-act('splitOk',()=>{if(armSplit!==sel||!T)return;armSplit=null;$('splitOk').hidden=true;tcall('admin_split_stock',{p_stock:sel,p_ratio:Number($('splitRatio').value)},'mmsg')});
-act('lsGo',()=>{if(!T)return;const n=$('lsName').value.trim(),pr=Number($('lsPrice').value),q=Number($('lsQty').value);if(!n||!(pr>=50)||pr%50||!(q>=1)||q>5000){$('mmsg').textContent='회사명, 상장 가격(50원 단위), 주식 수(1~5,000)를 입력하세요.';return}armList=true;$('lsOk').hidden=false;$('mmsg').textContent=`${n}: ${won(q)}주를 ${won(pr)}원에 공모합니다.${$('lsFree').checked?' 상장 당일에는 상·하한가가 없습니다.':''} 진행하려면 '상장 확인'을 누르세요. 한 번 상장하면 되돌릴 수 없습니다.`});
-act('lsOk',()=>{if(!armList||!T)return;armList=false;$('lsOk').hidden=true;tcall('admin_list_stock',{p_name:$('lsName').value.trim(),p_price:Number($('lsPrice').value),p_qty:Number($('lsQty').value),p_free:$('lsFree').checked},'mmsg')});
+act('autoBtn',()=>{tcall('admin_set_override',{p_open:null},'wmsg')});
+act('badgeSet',()=>{if(T)tcall('admin_set_badge',{p_stock:sel,p_text:$('badgeTxt').value},'mmsg')});act('badgeClr',()=>{if(T){$('badgeTxt').value='';tcall('admin_set_badge',{p_stock:sel,p_text:''},'mmsg')}});act('split',()=>{if(!T)return;const st=T.stocks[sel],r=Number($('splitRatio').value),u=50*r;if(st.delisted){$('smsg').textContent=`${st.name}: 상장폐지된 종목입니다.`;return}if(!st.halt){$('smsg').textContent=`${st.name}: 먼저 '현재 종목 거래 정지'를 누른 뒤 분할하세요.`;return}if(st.last%u||st.prev%u){$('smsg').textContent=`${st.name}: 현재가 ${won(st.last)}원, 전일 종가 ${won(st.prev)}원이 모두 ${won(u)}원의 배수여야 1:${r} 분할을 할 수 있습니다.`;return}armSplit=sel;$('splitOk').hidden=false;$('smsg').textContent=`${st.name}: 1:${r} 분할하면 현재가 ${won(st.last)}원 → ${won(st.last/r)}원, 보유 수량 ${r}배, 미체결 주문은 모두 취소됩니다. 진행하려면 '분할 확인'을 누르세요.`});
+act('splitOk',()=>{if(armSplit!==sel||!T)return;armSplit=null;$('splitOk').hidden=true;tcall('admin_split_stock',{p_stock:sel,p_ratio:Number($('splitRatio').value)},'smsg')});
+act('lsGo',()=>{if(!T)return;const n=$('lsName').value.trim(),pr=Number($('lsPrice').value),q=Number($('lsQty').value);if(!n||!(pr>=50)||pr%50||!(q>=1)||q>5000){$('lmsg').textContent='회사명, 상장 가격(50원 단위), 주식 수(1~5,000)를 입력하세요.';return}armList=true;$('lsOk').hidden=false;$('lmsg').textContent=`${n}: ${won(q)}주를 ${won(pr)}원에 공모합니다.${$('lsFree').checked?' 상장 당일에는 상·하한가가 없습니다.':''} 진행하려면 '상장 확인'을 누르세요. 한 번 상장하면 되돌릴 수 없습니다.`});
+act('lsOk',()=>{if(!armList||!T)return;armList=false;$('lsOk').hidden=true;tcall('admin_list_stock',{p_name:$('lsName').value.trim(),p_price:Number($('lsPrice').value),p_qty:Number($('lsQty').value),p_free:$('lsFree').checked},'lmsg')});
 act('haltOne',()=>{if(T&&!T.stocks[sel].delisted)tcall('admin_set_halt',{p_stock:sel,p_halt:!T.stocks[sel].halt},'mmsg')});
 act('delist',()=>{if(!T||T.stocks[sel].delisted)return;armDel=sel;$('mmsg').textContent=`${T.stocks[sel].name}: 상장폐지하면 되돌릴 수 없고 보유 주식은 0원이 됩니다. 진행하려면 '상장폐지 확인'을 누르세요.`});
 act('delistOk',()=>{if(armDel!==sel||!T||T.stocks[sel].delisted)return;armDel=null;tcall('admin_delist',{p_stock:sel},'mmsg')});
@@ -373,7 +376,7 @@ act('editCancel',endEdit);
 $('windows').addEventListener('input',e=>{const d=e.target.dataset;if(d.wf!==undefined){wins[+d.wf].f=e.target.value;winsDirty=true}if(d.wt!==undefined){wins[+d.wt].t=e.target.value;winsDirty=true}});
 $('addWin').onclick=()=>{wins.push({f:'10:00',t:'10:45'});winsDirty=true;renderWins()};
 $('useHours').onchange=()=>{useDirty=true};
-$('saveWin').onclick=async()=>{const clean=wins.filter(w=>w.f&&w.t);const r=await tcall('admin_set_schedule',{p_use:$('useHours').checked,p_windows:clean},'mmsg');if(typeof r==='string'&&r.startsWith('거래 시간표를 저장')){winsDirty=false;useDirty=false;await pollT()}};
+$('saveWin').onclick=async()=>{const clean=wins.filter(w=>w.f&&w.t);const r=await tcall('admin_set_schedule',{p_use:$('useHours').checked,p_windows:clean},'wmsg');if(typeof r==='string'&&r.startsWith('거래 시간표를 저장')){winsDirty=false;useDirty=false;await pollT()}};
 let gcArm=null;
 const gcArgs=()=>({p_player:+$('gcAcc').value,p_amount:Math.floor(Number($('gcAmt').value))});
 function gcFill(){const sel=$('gcAcc');if(!T||!T.players)return;const cos=T.players.filter(p=>isCo(p.nickname));const sig=cos.map(p=>p.id).join(',');if(sel.dataset.sig===sig)return;const cur=sel.value;sel.dataset.sig=sig;sel.innerHTML=cos.map(p=>`<option value="${p.id}">${esc(p.nickname)}</option>`).join('');if(cur&&cos.some(p=>String(p.id)===cur))sel.value=cur}
@@ -453,8 +456,8 @@ document.addEventListener('click',e=>{
   if(ordP&&!['buy','sell','ordOk','ordNo'].includes(e.target.id)){ordP=null;render()}
   if(armPay&&!['pay','payOk'].includes(e.target.id)){armPay=null;$('amsg').textContent=''}
   if(armNext&&!['next','nextOk'].includes(e.target.id)){armNext=false;$('mmsg').textContent=''}
-  if(armList&&!['lsGo','lsOk','lsName','lsPrice','lsQty','lsFree'].includes(e.target.id)){armList=false;$('lsOk').hidden=true}
-  if(armSplit!==null&&!['split','splitOk','splitRatio'].includes(e.target.id)){armSplit=null;$('splitOk').hidden=true}
+  if(armList&&!['lsGo','lsOk','lsName','lsPrice','lsQty','lsFree'].includes(e.target.id)){armList=false;$('lsOk').hidden=true;$('lmsg').textContent=''}
+  if(armSplit!==null&&!['split','splitOk','splitRatio'].includes(e.target.id)){armSplit=null;$('splitOk').hidden=true;$('smsg').textContent=''}
   if(armDel!==null&&!['delist','delistOk'].includes(e.target.id)){armDel=null;$('mmsg').textContent=''}
 },true);
 const tabs=['S','H','N'];tabs.forEach(v=>$('tab'+v).onclick=()=>{tabs.forEach(k=>{$(k).hidden=k!==v;$('tab'+k).classList.toggle('on',k===v)});$('stocks').style.display=v==='H'||v==='N'?'none':'';$('news').hidden=v!=='S'});
