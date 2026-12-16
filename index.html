@@ -153,7 +153,7 @@ async function rpc(fn,args,bearer){
   return j;
 }
 
-let TOKEN=LS.get('gx_token'),S=null,T=null,AUTH=null,sel=0,down=false,ordP=null,armPay=null,armNext=false,armDel=null,armSplit=null,delUser=null,delId=null,editId=null,wins=[],winsDirty=false,useDirty=false;
+let TOKEN=LS.get('gx_token'),S=null,T=null,AUTH=null,sel=0,down=false,ordP=null,armPay=null,armNext=false,armDel=null,armSplit=null,AVG={},AVGSIG=null,AVGBUSY=false,delUser=null,delId=null,editId=null,wins=[],winsDirty=false,useDirty=false;
 const val=s=>s.delisted?0:s.last;
 const chg=s=>{if(s.delisted)return '<span class="sub">상장폐지 · 0원</span>';const r=(s.last-s.prev)/s.prev*100;return `<span class="${r>0?'up':r<0?'dn':''}">${won(s.last)}원 (${r>0?'+':''}${r.toFixed(2)}%)</span>`};
 const table=(head,rows)=>rows.length?`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`:'<div class="sub">없음</div>';
@@ -184,8 +184,11 @@ function rStudent(){
   drawNewsLists(S.news,names);
   drawStocks(stk);
   $('title').innerHTML=`${esc(st.name)} ${chg(st)}`;
-  const h=(S._stock===sel&&S.chart.length)?S.chart:[st.last],mn=Math.min(...h),mx=Math.max(...h),pts=h.map((v,i)=>`${h.length>1?i/(h.length-1)*300:0},${mx===mn?40:75-(v-mn)/(mx-mn)*70}`).join(' ');
-  $('chart').innerHTML=`<svg viewBox="0 0 300 80" width="100%" role="img" aria-label="최근 체결가 그래프"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${pts}"/></svg><div class="sub">최근 체결가 ${won(mn)}~${won(mx)}원 · 제한폭 ${won(st.lo)}~${won(st.hi)}원</div>`;
+  const h=(S._stock===sel&&S.chart.length)?S.chart:[st.last],mn=Math.min(...h),mx=Math.max(...h),yy=v=>mx===mn?40:75-(v-mn)/(mx-mn)*70,pts=h.map((v,i)=>`${h.length>1?i/(h.length-1)*300:0},${yy(v)}`).join(' ');
+  {const sg=JSON.stringify(me.holdings);if(sg!==AVGSIG&&!AVGBUSY){AVGSIG=sg;loadAvg()}}
+  const av=(me.holdings[sel]>0&&AVG[sel])?AVG[sel]:0;let avl='';
+  if(av){const out=av>mx?-1:av<mn?1:0,ay=out<0?4:out>0?76:yy(av);avl=`<line x1="0" x2="300" y1="${ay}" y2="${ay}" stroke="#e69500" stroke-width="1" stroke-dasharray="4 3"/><text x="298" y="${out>0?73:ay-2}" text-anchor="end" font-size="7" font-weight="700" fill="#e69500">${out<0?'▲ ':out>0?'▼ ':''}내 평단 ${won(av)}</text>`}
+  $('chart').innerHTML=`<svg viewBox="0 0 300 80" width="100%" role="img" aria-label="최근 체결가 그래프"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${pts}"/>${avl}</svg><div class="sub">최근 체결가 ${won(mn)}~${won(mx)}원 · 제한폭 ${won(st.lo)}~${won(st.hi)}원${av?` · 내 평단가 ${won(av)}원`:''}</div>`;
   const ln=(p,q,side)=>`<tr data-price="${p}" style="cursor:pointer"><td class="dn">${side==='sell'?q:''}</td><td style="text-align:center"><b>${won(p)}</b></td><td class="up">${side==='buy'?q:''}</td></tr>`;
   $('book').innerHTML=S._stock===sel?`<table><tr><th>매도 수량</th><th style="text-align:center">가격</th><th>매수 수량</th></tr>${S.book.sell.slice(0,5).reverse().map(([p,q])=>ln(p,q,'sell')).join('')}${S.book.buy.slice(0,5).map(([p,q])=>ln(p,q,'buy')).join('')}</table>`:'<div class="sub">불러오는 중...</div>';
   const hold=me.holdings,stockVal=hold.reduce((a,q,i)=>a+q*val(stk[i]),0),total=me.cash+stockVal;
@@ -203,6 +206,7 @@ async function fetchRet(sig){
   try{const j=await rpc('get_my_returns',{p_token:TOKEN});if(j&&j.ok){const m={};(j.rows||[]).forEach(r=>{const k=[r.kind,r.day,r.time,r.stock,r.price,r.qty].join('|');(m[k]=m[k]||[]).push(r.asset)});RET=m;retSig=sig;if(S)render()}}
   catch(e){}finally{retBusy=false}
 }
+async function loadAvg(){AVGBUSY=true;try{const j=await rpc('get_my_avg',{p_token:TOKEN});if(j&&j.ok){AVG=j.avg||{};if(S)render()}}catch(e){AVGSIG=null}AVGBUSY=false}
 async function pollS(auto){
   if(busyS||!TOKEN)return;busyS=true;const want=sel;
   try{
