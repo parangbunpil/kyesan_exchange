@@ -21,7 +21,7 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 #haltAll{grid-area:1/1}#next{grid-area:1/2}#rankToggle{grid-area:1/3}#nextOk{grid-area:2/2}#haltOne{grid-area:3/1}#delist{grid-area:3/2}#delistOk{grid-area:4/2}
 #delist,#delistOk{background:#d32f2f;border-color:#d32f2f;color:#fff}#delist:disabled{opacity:.5;cursor:default}
 @media(max-width:700px){#market{grid-template-columns:repeat(2,minmax(0,1fr))}#haltAll{grid-area:1/1}#next{grid-area:1/2}#nextOk{grid-area:2/2}#rankToggle{grid-area:3/1}#haltOne{grid-area:4/1}#delist{grid-area:4/2}#delistOk{grid-area:5/2}}
-.tgs{display:flex;justify-content:center;gap:4px;margin-top:3px;flex-wrap:nowrap}.tg{display:inline-block;padding:0 5px;border:1px solid currentColor;border-radius:4px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}.tg.bdg{color:#e69500}.on .tg.bdg{color:inherit}#badgeRow,#splitRow{display:flex;gap:6px;margin-top:6px}#splitRow select{flex:0 0 auto}#splitOk{background:#d32f2f;border-color:#d32f2f;color:#fff}#badgeRow input{flex:1;min-width:0}#stocks{display:grid;align-items:stretch;grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){#stocks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slot{border:1px dashed #bbb;border-radius:8px;min-height:40px;opacity:.6}.tgs{display:flex;justify-content:center;gap:4px;margin-top:3px;flex-wrap:nowrap}.tg{display:inline-block;padding:0 5px;border:1px solid currentColor;border-radius:4px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}.tg.bdg{color:#e69500}.on .tg.bdg{color:inherit}#badgeRow,#splitRow{display:flex;gap:6px;margin-top:6px}#splitRow select{flex:0 0 auto}#splitOk{background:#d32f2f;border-color:#d32f2f;color:#fff}#badgeRow input{flex:1;min-width:0}#stocks{display:grid;align-items:stretch;grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}@media(max-width:700px){#stocks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #err{color:var(--up);font-weight:600;margin-bottom:8px}
 </style>
 </head>
@@ -80,7 +80,7 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div id="TP" hidden>
 <div class="card"><h2 id="tvTitle"></h2><div id="tvChart" style="margin-bottom:10px"></div><h2>매수/매도 주문 현황 <span class="sub">(가격별 합계)</span></h2><div id="tvBook"></div></div>
 <div class="card"><h2>시장 관리</h2>
-<div id="market"><button id="haltAll"></button><button id="next">다음날로 넘어가기</button><button id="rankToggle"></button><button id="nextOk" class="on" hidden>넘어가기 확인</button><button id="haltOne"></button><button id="delist"></button><button id="delistOk" hidden>상장폐지 확인</button></div><div id="badgeRow"><input id="badgeTxt" maxlength="4" placeholder="종목 표시 문구 (4글자)" autocomplete="off"><button id="badgeSet">문구 표시</button><button id="badgeClr">문구 지우기</button></div><div id="splitRow"><select id="splitRatio"><option value="2">1:2</option><option value="5">1:5</option><option value="10">1:10</option></select><button id="split">현재 종목 액면분할</button><button id="splitOk" hidden>분할 확인</button></div>
+<div id="market"><button id="haltAll"></button><button id="next">다음날로 넘어가기</button><button id="rankToggle"></button><button id="nextOk" class="on" hidden>넘어가기 확인</button><button id="haltOne"></button><button id="delist"></button><button id="delistOk" hidden>상장폐지 확인</button></div><div id="badgeRow"><input id="badgeTxt" maxlength="4" placeholder="종목 표시 문구 (4글자)" autocomplete="off"><button id="badgeSet">문구 표시</button><button id="badgeClr">문구 지우기</button></div><div id="splitRow"><select id="splitRatio"><option value="2">1:2</option><option value="5">1:5</option><option value="10">1:10</option></select><button id="split">현재 종목 액면분할</button><button id="splitOk" hidden>분할 확인</button></div><div id="listRow" class="row" style="margin-top:6px"><input id="lsName" maxlength="12" placeholder="회사명" autocomplete="off" style="width:90px"><input id="lsPrice" type="number" step="50" min="50" placeholder="상장 가격" style="width:90px"><input id="lsQty" type="number" min="1" max="5000" placeholder="주식 수" style="width:80px"><label style="white-space:nowrap"><input type="checkbox" id="lsFree" checked> 당일 상·하한가 없음</label><button id="lsGo">종목 상장</button><button id="lsOk" hidden>상장 확인</button></div>
 <div style="margin-top:8px"><label><input type="checkbox" id="useHours"> 거래 시간표 사용 <span class="sub">(체크하면 아래 구간에만 자동으로 열립니다)</span></label></div>
 <div id="windows" style="margin-top:6px"></div>
 <div class="row" style="margin-top:6px"><button id="addWin">+ 구간 추가</button><button id="saveWin">시간표 저장</button><button id="autoBtn" hidden>시간표대로 되돌리기</button></div>
@@ -153,7 +153,7 @@ async function rpc(fn,args,bearer){
   return j;
 }
 
-let TOKEN=LS.get('gx_token'),S=null,T=null,AUTH=null,sel=0,down=false,ordP=null,armPay=null,armNext=false,armDel=null,armSplit=null,AVG={},AVGSIG=null,AVGBUSY=false,delUser=null,delId=null,editId=null,wins=[],winsDirty=false,useDirty=false;
+let armList=false,TOKEN=LS.get('gx_token'),S=null,T=null,AUTH=null,sel=0,down=false,ordP=null,armPay=null,armNext=false,armDel=null,armSplit=null,AVG={},AVGSIG=null,AVGBUSY=false,delUser=null,delId=null,editId=null,wins=[],winsDirty=false,useDirty=false;
 const val=s=>s.delisted?0:s.last;
 const chg=s=>{if(s.delisted)return '<span class="sub">상장폐지 · 0원</span>';const r=(s.last-s.prev)/s.prev*100;return `<span class="${r>0?'up':r<0?'dn':''}">${won(s.last)}원 (${r>0?'+':''}${r.toFixed(2)}%)</span>`};
 const table=(head,rows)=>rows.length?`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`:'<div class="sub">없음</div>';
@@ -161,7 +161,7 @@ const setErr=m=>{$('err').hidden=!m;$('err').textContent=m||''};
 const hm=t=>String(t||'').slice(0,5);
 
 /* ---------- 공통 화면 조각 ---------- */
-function drawStocks(arr){$('stocks').innerHTML=arr.map((s,i)=>`<button data-stock="${i}" class="${i===sel?'on':''}">${esc(s.name)}<br>${chg(s)}${s.delisted||s.halt||s.badge?`<div class="tgs">${s.delisted?'<span class="tg">상장폐지</span>':s.halt?'<span class="tg">거래정지</span>':''}${s.badge?`<span class="tg bdg">${esc(s.badge)}</span>`:''}</div>`:''}</button>`).join('')}
+function drawStocks(arr){$('stocks').style.setProperty('--n',Math.min(Math.max(arr.length,5),6));$('stocks').innerHTML=arr.map((s,i)=>`<button data-stock="${i}" class="${i===sel?'on':''}">${esc(s.name)}<br>${chg(s)}${s.delisted||s.halt||s.badge?`<div class="tgs">${s.delisted?'<span class="tg">상장폐지</span>':s.halt?'<span class="tg">거래정지</span>':''}${s.badge?`<span class="tg bdg">${esc(s.badge)}</span>`:''}</div>`:''}</button>`).join('')+(arr.length<5?'<div class="slot" aria-hidden="true"></div>':'')}
 const OPEN=new Set(),DET={};
 function newsTitle(n){
   if(!n.has_detail)return esc(n.body);
@@ -188,7 +188,7 @@ function rStudent(){
   {const sg=JSON.stringify(me.holdings);if(sg!==AVGSIG&&!AVGBUSY){AVGSIG=sg;loadAvg()}}
   const av=(me.holdings[sel]>0&&AVG[sel])?AVG[sel]:0;let avl='';
   if(av){const out=av>mx?-1:av<mn?1:0,ay=out<0?4:out>0?76:yy(av);avl=`<line x1="0" x2="300" y1="${ay}" y2="${ay}" stroke="#e69500" stroke-width="1" stroke-dasharray="4 3"/><text x="298" y="${ay<11?ay+8:ay-2}" text-anchor="end" font-size="7" font-weight="700" fill="#e69500">${out<0?'▲ ':out>0?'▼ ':''}내 평단 ${won(av)}</text>`}
-  $('chart').innerHTML=`<svg viewBox="0 0 300 80" width="100%" role="img" aria-label="최근 체결가 그래프"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${pts}"/>${avl}</svg><div class="sub">최근 체결가 ${won(mn)}~${won(mx)}원 · 제한폭 ${won(st.lo)}~${won(st.hi)}원${av?` · 내 평단가 ${won(av)}원`:''}</div>`;
+  $('chart').innerHTML=`<svg viewBox="0 0 300 80" width="100%" role="img" aria-label="최근 체결가 그래프"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${pts}"/>${avl}</svg><div class="sub">최근 체결가 ${won(mn)}~${won(mx)}원 · ${st.free?'상·하한가 없음':`제한폭 ${won(st.lo)}~${won(st.hi)}원`}${av?` · 내 평단가 ${won(av)}원`:''}</div>`;
   const ln=(p,q,side)=>`<tr data-price="${p}" style="cursor:pointer"><td class="dn">${side==='sell'?q:''}</td><td style="text-align:center"><b>${won(p)}</b></td><td class="up">${side==='buy'?q:''}</td></tr>`;
   $('book').innerHTML=S._stock===sel?`<table><tr><th>매도 수량</th><th style="text-align:center">가격</th><th>매수 수량</th></tr>${S.book.sell.slice(0,5).reverse().map(([p,q])=>ln(p,q,'sell')).join('')}${S.book.buy.slice(0,5).map(([p,q])=>ln(p,q,'buy')).join('')}</table>`:'<div class="sub">불러오는 중...</div>';
   const hold=me.holdings,stockVal=hold.reduce((a,q,i)=>a+q*val(stk[i]),0),total=me.cash+stockVal;
@@ -289,7 +289,7 @@ function rTeacher(){isFill();gcFill();
   drawStocks(stk);rTV();
   $('divName').textContent=st.name;$('divPrev').textContent=won(st.prev);
   const nm=i=>i===-2?'리포트':i===null||i<0?'전체 공지':names[i];
-  const cur=$('newsStock').value;$('newsStock').innerHTML=[-1,0,1,2,3,-2].map(i=>`<option value="${i}">${esc(nm(i))}</option>`).join('');$('newsStock').value=cur||'-1';
+  const cur=$('newsStock').value;$('newsStock').innerHTML=[-1,...T.stocks.map((_,i)=>i),-2].map(i=>`<option value="${i}">${esc(nm(i))}</option>`).join('');$('newsStock').value=cur||'-1';
   $('newsAdmin').innerHTML=T.news.length?T.news.map(n=>`<div class="row" style="flex-wrap:nowrap;border-top:1px solid var(--line);padding:4px 0"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><span class="sub">[${esc(nm(n.stock))}] ${n.day}일차 ${hm(n.time)}</span> ${esc(n.body)}${n.has_detail?' <span class="sub">[세부 기사 있음]</span>':''}</div><button data-edit="${n.id}">수정</button><button data-del="${n.id}">${delId===n.id?'정말 삭제':'삭제'}</button></div>`).join(''):'<div class="sub">없음</div>';
   $('haltAll').textContent=T.market_open?'지금 마감하기':'지금 개장하기';$('autoBtn').hidden=T.override===null;
   if(!winsDirty){wins=T.windows.map(w=>({f:w.f,t:w.t}));renderWins()}
@@ -356,6 +356,8 @@ act('haltAll',()=>{if(T)tcall('admin_set_override',{p_open:!T.market_open},'mmsg
 act('autoBtn',()=>{tcall('admin_set_override',{p_open:null},'mmsg')});
 act('badgeSet',()=>{if(T)tcall('admin_set_badge',{p_stock:sel,p_text:$('badgeTxt').value},'mmsg')});act('badgeClr',()=>{if(T){$('badgeTxt').value='';tcall('admin_set_badge',{p_stock:sel,p_text:''},'mmsg')}});act('split',()=>{if(!T)return;const st=T.stocks[sel],r=Number($('splitRatio').value),u=50*r;if(st.delisted){$('mmsg').textContent=`${st.name}: 상장폐지된 종목입니다.`;return}if(!st.halt){$('mmsg').textContent=`${st.name}: 먼저 '현재 종목 거래 정지'를 누른 뒤 분할하세요.`;return}if(st.last%u||st.prev%u){$('mmsg').textContent=`${st.name}: 현재가 ${won(st.last)}원, 전일 종가 ${won(st.prev)}원이 모두 ${won(u)}원의 배수여야 1:${r} 분할을 할 수 있습니다.`;return}armSplit=sel;$('splitOk').hidden=false;$('mmsg').textContent=`${st.name}: 1:${r} 분할하면 현재가 ${won(st.last)}원 → ${won(st.last/r)}원, 보유 수량 ${r}배, 미체결 주문은 모두 취소됩니다. 진행하려면 '분할 확인'을 누르세요.`});
 act('splitOk',()=>{if(armSplit!==sel||!T)return;armSplit=null;$('splitOk').hidden=true;tcall('admin_split_stock',{p_stock:sel,p_ratio:Number($('splitRatio').value)},'mmsg')});
+act('lsGo',()=>{if(!T)return;const n=$('lsName').value.trim(),pr=Number($('lsPrice').value),q=Number($('lsQty').value);if(!n||!(pr>=50)||pr%50||!(q>=1)||q>5000){$('mmsg').textContent='회사명, 상장 가격(50원 단위), 주식 수(1~5,000)를 입력하세요.';return}armList=true;$('lsOk').hidden=false;$('mmsg').textContent=`${n}: ${won(q)}주를 ${won(pr)}원에 공모합니다.${$('lsFree').checked?' 상장 당일에는 상·하한가가 없습니다.':''} 진행하려면 '상장 확인'을 누르세요. 한 번 상장하면 되돌릴 수 없습니다.`});
+act('lsOk',()=>{if(!armList||!T)return;armList=false;$('lsOk').hidden=true;tcall('admin_list_stock',{p_name:$('lsName').value.trim(),p_price:Number($('lsPrice').value),p_qty:Number($('lsQty').value),p_free:$('lsFree').checked},'mmsg')});
 act('haltOne',()=>{if(T&&!T.stocks[sel].delisted)tcall('admin_set_halt',{p_stock:sel,p_halt:!T.stocks[sel].halt},'mmsg')});
 act('delist',()=>{if(!T||T.stocks[sel].delisted)return;armDel=sel;$('mmsg').textContent=`${T.stocks[sel].name}: 상장폐지하면 되돌릴 수 없고 보유 주식은 0원이 됩니다. 진행하려면 '상장폐지 확인'을 누르세요.`});
 act('delistOk',()=>{if(armDel!==sel||!T||T.stocks[sel].delisted)return;armDel=null;tcall('admin_delist',{p_stock:sel},'mmsg')});
@@ -451,6 +453,7 @@ document.addEventListener('click',e=>{
   if(ordP&&!['buy','sell','ordOk','ordNo'].includes(e.target.id)){ordP=null;render()}
   if(armPay&&!['pay','payOk'].includes(e.target.id)){armPay=null;$('amsg').textContent=''}
   if(armNext&&!['next','nextOk'].includes(e.target.id)){armNext=false;$('mmsg').textContent=''}
+  if(armList&&!['lsGo','lsOk','lsName','lsPrice','lsQty','lsFree'].includes(e.target.id)){armList=false;$('lsOk').hidden=true}
   if(armSplit!==null&&!['split','splitOk','splitRatio'].includes(e.target.id)){armSplit=null;$('splitOk').hidden=true}
   if(armDel!==null&&!['delist','delistOk'].includes(e.target.id)){armDel=null;$('mmsg').textContent=''}
 },true);
