@@ -19,8 +19,8 @@ header .sub{color:var(--sub);font-weight:500;font-size:.7em}
 .pr small{font-size:.45em;font-weight:600;margin-left:.15em}
 .ch{font-size:calc(var(--u)*3.5);font-weight:700;font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.dn{color:var(--dn)}.eq{color:var(--sub)}
-.st{font-size:calc(var(--u)*2.2);color:var(--sub);font-weight:600;min-height:1.3em}
-.bd{font-size:calc(var(--u)*2.2);color:#ffc233;font-weight:800;min-height:1.3em}
+.st{font-size:calc(var(--u)*2.2);color:var(--sub);font-weight:600;min-height:1.3em;white-space:nowrap}
+.st .bd{color:#ffc233;font-weight:800;margin-left:.6em}.st .bd:first-child{margin-left:0}
 #news{border:2px solid var(--line);background:var(--card);border-radius:1.2vw;padding:1.4vh 2vw;font-size:calc(var(--u)*2.8);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .35s;min-height:1.6em}
 #news .tag{color:var(--sub);margin-right:.6em}
 #news.fade{opacity:0}
@@ -52,7 +52,7 @@ document.getElementById('go').onclick=submitKey;document.getElementById('pw').on
 function card(s){
   if(s.delisted)return `<div class="c"><div class="nm">${esc(s.name)}</div><div class="pr eq">0<small>원</small></div><div class="ch eq">&nbsp;</div><div class="st">상장폐지</div></div>`;
   const r=(s.last-s.prev)/s.prev*100,cl=r>0?'up':r<0?'dn':'eq',arrow=r>0?'▲ +':r<0?'▼ ':'';
-  return `<div class="c"><div class="nm">${esc(s.name)}</div><div class="pr ${cl}">${won(s.last)}<small>원</small></div><div class="ch ${cl}">${arrow}${r.toFixed(2)}%</div><div class="st">${s.halt?'거래정지':'&nbsp;'}</div><div class="bd">${s.badge?esc(s.badge):'&nbsp;'}</div></div>`;
+  return `<div class="c"><div class="nm">${esc(s.name)}</div><div class="pr ${cl}">${won(s.last)}<small>원</small></div><div class="ch ${cl}">${arrow}${r.toFixed(2)}%</div><div class="st">${s.halt||s.badge?`${s.halt?'<span>거래정지</span>':''}${s.badge?`<span class="bd">${esc(s.badge)}</span>`:''}`:'&nbsp;'}</div></div>`;
 }
 function label(n){if(n.stock===-2)return '리포트';return n.stock===null||n.stock===undefined?'공지':(D.stocks.find(s=>s.id===n.stock)||{}).name||''}
 function showNews(){
