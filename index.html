@@ -172,7 +172,7 @@ function newsTitle(n){
   return `<span data-news="${n.id}" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px">${esc(n.body)} ${o?'▴':'▾'}</span>${o?`<div style="white-space:pre-wrap;margin:6px 0 2px;padding:8px 10px;background:rgba(255,255,255,.06);border-radius:8px;font-size:14px">${DET[n.id]===undefined?'<span class="sub">불러오는 중...</span>':esc(DET[n.id])}</div>`:''}`;
 }
 function drawNewsLists(list,names){
-  $('newsList').innerHTML=names.concat(['리포트']).map((nm,k)=>{const i=k<names.length?k:-2;const l=list.filter(n=>n.stock===i);return `<div class="card"><h2>${esc(nm)}</h2>${l.length?l.map(n=>`<div style="border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere"><span class="sub">${n.day}일차 ${hm(n.time)}</span>&nbsp; ${newsTitle(n)}</div>`).join(''):'<div class="sub">아직 뉴스가 없습니다.</div>'}</div>`}).join('');
+  $('newsList').innerHTML=names.concat(['주요 뉴스']).map((nm,k)=>{const i=k<names.length?k:-2;const l=list.filter(n=>n.stock===i);return `<div class="card"><h2>${esc(nm)}</h2>${l.length?l.map(n=>`<div style="border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere"><span class="sub">${n.day}일차 ${hm(n.time)}</span>&nbsp; ${newsTitle(n)}</div>`).join(''):'<div class="sub">아직 뉴스가 없습니다.</div>'}</div>`}).join('');
 }
 
 /* ---------- 학생 ---------- */
@@ -183,7 +183,7 @@ function rStudent(){
   $('who').textContent=`${me.nickname}${me.suspended?' · 정지된 계정입니다':''}`;$('lo').hidden=false;
   const notice=S.news.find(n=>n.stock===null),latest=S.news.find(n=>n.stock===sel),report=S.news.find(n=>n.stock===-2);
   const line=(icon,label,n)=>`<div style="overflow-wrap:anywhere">${icon} <b>[${esc(label)}]</b> ${n?newsTitle(n):'<span class="sub">아직 없습니다.</span>'}</div>`;
-  $('news').innerHTML=`<div class="card">${line('📢','전체 공지',notice)}${line('📰',st.name,latest)}${line('📊','리포트',report)}</div>`;
+  $('news').innerHTML=`<div class="card">${line('📢','전체 공지',notice)}${line('📰',st.name,latest)}${line('📊','주요 뉴스',report)}</div>`;
   drawNewsLists(S.news,names);
   drawStocks(stk);
   $('title').innerHTML=`${esc(st.name)} ${chg(st)}`;
@@ -291,7 +291,7 @@ function rTeacher(){isFill();gcFill();
   $('who').textContent='교사 화면';
   drawStocks(stk);rTV();
   $('divName').textContent=st.name;$('divPrev').textContent=won(st.prev);
-  const nm=i=>i===-2?'리포트':i===null||i<0?'전체 공지':names[i];
+  const nm=i=>i===-2?'주요 뉴스':i===null||i<0?'전체 공지':names[i];
   const cur=$('newsStock').value;$('newsStock').innerHTML=[-1,...T.stocks.map((_,i)=>i),-2].map(i=>`<option value="${i}">${esc(nm(i))}</option>`).join('');$('newsStock').value=cur||'-1';
   $('newsAdmin').innerHTML=T.news.length?T.news.map(n=>`<div class="row" style="flex-wrap:nowrap;border-top:1px solid var(--line);padding:4px 0"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><span class="sub">[${esc(nm(n.stock))}] ${n.day}일차 ${hm(n.time)}</span> ${esc(n.body)}${n.has_detail?' <span class="sub">[세부 기사 있음]</span>':''}</div><button data-edit="${n.id}">수정</button><button data-del="${n.id}">${delId===n.id?'정말 삭제':'삭제'}</button></div>`).join(''):'<div class="sub">없음</div>';
   $('haltAll').textContent=T.market_open?'지금 마감하기':'지금 개장하기';$('autoBtn').hidden=T.override===null;
