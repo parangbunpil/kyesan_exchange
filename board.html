@@ -49,10 +49,11 @@ KEYV=ld();
 function lock(show,msg){document.getElementById('lock').style.display=show?'flex':'none';document.getElementById('pe').textContent=msg||'';if(show)document.getElementById('pw').focus()}
 function submitKey(){KEYV=document.getElementById('pw').value.trim();document.getElementById('pw').value='';poll()}
 document.getElementById('go').onclick=submitKey;document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')submitKey()};
+const BCOL=k=>({yellow:'#f2c200',orange:'#e69500',red:'#ff5a5a',green:'#3ec46d',blue:'#4aa3ff',purple:'#b57cff',white:'#e8e8e8'})[k]||'#e69500';
 function card(s){
   if(s.delisted)return `<div class="c"><div class="nm">${esc(s.name)}</div><div class="pr eq">0<small>원</small></div><div class="ch eq">&nbsp;</div><div class="st">상장폐지</div></div>`;
   const r=(s.last-s.prev)/s.prev*100,cl=r>0?'up':r<0?'dn':'eq',arrow=r>0?'▲ +':r<0?'▼ ':'';
-  return `<div class="c"><div class="nm">${esc(s.name)}</div><div class="pr ${cl}">${won(s.last)}<small>원</small></div><div class="ch ${cl}">${arrow}${r.toFixed(2)}%</div><div class="st">${s.halt||s.badge?`${s.halt?'<span>거래정지</span>':''}${s.badge?`<span class="bd">${esc(s.badge)}</span>`:''}`:'&nbsp;'}</div></div>`;
+  return `<div class="c"><div class="nm">${esc(s.name)}</div><div class="pr ${cl}">${won(s.last)}<small>원</small></div><div class="ch ${cl}">${arrow}${r.toFixed(2)}%</div><div class="st">${s.halt||s.badge?`${s.halt?'<span>거래정지</span>':''}${s.badge?`<span class="bd" style="color:${BCOL(s.badge_color)}">${esc(s.badge)}</span>`:''}`:'&nbsp;'}</div></div>`;
 }
 function label(n){if(n.stock===-2)return '주요 뉴스';return n.stock===null||n.stock===undefined?'공지':(D.stocks.find(s=>s.id===n.stock)||{}).name||''}
 function showNews(){
