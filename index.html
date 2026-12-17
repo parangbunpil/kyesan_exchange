@@ -231,7 +231,7 @@ async function pollS(auto){
   }catch(e){setErr('서버와 연결이 불안정합니다. 잠시 후 다시 시도합니다.')}
   finally{busyS=false}
 }
-function loopS(){if(!TOKEN){setTimeout(loopS,1000);return}pollS(true).finally(()=>setTimeout(loopS,(document.hidden?60000:(S&&S.market_open?3000:30000))+Math.random()*300))}
+function loopS(){if(!TOKEN){setTimeout(loopS,1000);return}pollS(true).finally(()=>setTimeout(loopS,(document.hidden?60000:(S&&S.market_open?4000:60000))+Math.random()*300))}
 
 async function codeLogin(){
   if(!$('agree').checked){$('imsg').textContent='안내문을 읽고 \'동의합니다\'에 체크해 주세요.';return}
@@ -326,7 +326,7 @@ async function pollT(){
   catch(e){if(e.message!=='noauth'){if(e.status===401||e.status===403||e.code==='42501'){AUTH=null;sbAuthSave();showTeacher()}else setErr('서버와 연결이 불안정합니다. 잠시 후 다시 시도합니다.')}}
   busyT=false;
 }
-function loopT(){pollT().finally(()=>setTimeout(loopT,document.hidden?15000:(T&&T.market_open?3000:5000)))}
+function loopT(){pollT().finally(()=>setTimeout(loopT,document.hidden?15000:(T&&T.market_open?4000:60000)))}
 
 /* ---------- 공통 ---------- */
 function render(){if(down)return;TEACHER?rTeacher():rStudent()}
