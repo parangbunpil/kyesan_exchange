@@ -164,7 +164,7 @@ const setErr=m=>{$('err').hidden=!m;$('err').textContent=m||''};
 const hm=t=>String(t||'').slice(0,5);
 
 /* ---------- 공통 화면 조각 ---------- */
-function drawStocks(arr){const src=TEACHER?T:S,P=src&&src.prep;$('stocks').style.setProperty('--n',Math.min(Math.max(arr.length+(P&&arr.length>=5?1:0),5),6));$('stocks').innerHTML=arr.map((s,i)=>`<button data-stock="${i}" class="${i===sel?'on':''}">${esc(s.name)}<br>${chg(s)}${s.delisted||s.halt||s.badge?`<div class="tgs">${s.delisted?'<span class="tg">상장폐지</span>':s.halt?'<span class="tg">거래정지</span>':''}${s.badge?`<span class="tg bdg">${esc(s.badge)}</span>`:''}</div>`:''}</button>`).join('')+(P?`<div class="slot prep" aria-hidden="true"><b>${esc(P.name)}</b><small>상장 준비</small><span>공모가 ${won(P.price)}원</span></div>`:arr.length<5?'<div class="slot" aria-hidden="true"></div>':'')}
+function drawStocks(arr){const src=TEACHER?T:S,P=src&&src.prep;$('stocks').style.setProperty('--n',Math.min(Math.max(arr.length+(P&&arr.length>=5?1:0),5),6));$('stocks').innerHTML=arr.map((s,i)=>`<button data-stock="${i}" class="${i===sel?'on':''}">${esc(s.name)}<br>${chg(s)}${s.delisted||s.halt||s.badge?`<div class="tgs">${s.delisted?'<span class="tg">상장폐지</span>':s.halt?'<span class="tg">거래정지</span>':''}${s.badge?`<span class="tg bdg">${esc(s.badge)}</span>`:''}</div>`:''}</button>`).join('')+(P?`<div class="slot prep" aria-hidden="true"><b>${esc(P.name)}(상장준비)</b><span>${won(P.price)}원 (0.00%)</span></div>`:arr.length<5?'<div class="slot" aria-hidden="true"></div>':'')}
 const OPEN=new Set(),DET={};
 function newsTitle(n){
   if(!n.has_detail)return esc(n.body);
