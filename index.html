@@ -203,9 +203,9 @@ function rStudent(){
   $('rankS').innerHTML=S.show_rank&&S.rank?table(['순위 · 이름','수익률'],S.rank.map(e=>`<tr${e.me?' style="font-weight:700"':''}><td>${e.rank}. ${esc(e.nickname)}${e.me?' (나)':''}</td><td>${retPct(e.asset)}</td></tr>`)):'<div class="sub">선생님이 순위를 비공개로 설정했습니다.</div>';
   $('ordAsk').hidden=!ordP;if(ordP)$('ordTxt').textContent=`${ordP.side==='buy'?'매수':'매도'}하시겠습니까?`;
 }
-let busyS=false,lastFull=0,needFull=false,nvSeen=null,srSeen=null,RET={},retSig=null,retBusy=false;
+let busyS=false,lastFull=0,needFull=false,nvSeen=null,srSeen=null,RET={},retSig=null,retBusy=false,retLast=0;
 async function fetchRet(sig){
-  if(retBusy||!TOKEN)return;retBusy=true;
+  if(retBusy||!TOKEN)return;retBusy=true;retLast=Date.now();
   try{const j=await rpc('get_my_returns',{p_token:TOKEN});if(j&&j.ok){const m={};(j.rows||[]).forEach(r=>{const k=[r.kind,r.day,r.time,r.stock,r.price,r.qty].join('|');(m[k]=m[k]||[]).push(r.asset)});RET=m;retSig=sig;if(S)render()}}
   catch(e){}finally{retBusy=false}
 }
@@ -217,7 +217,7 @@ async function pollS(auto){
     const s=await rpc(full?'get_state':'get_live',{p_token:TOKEN,p_stock:want});
     if(!s.ok){LS.del('gx_token');TOKEN=null;S=null;show('L');$('imsg').textContent=s.message||'다시 입장해 주세요.';return}
     s._stock=want;
-    if(full){S=s;lastFull=Date.now();needFull=false;const h=S.history||[],sg=h.length+'|'+(h[0]?[h[0].kind,h[0].time,h[0].price,h[0].qty].join(','):'');if(sg!==retSig&&!isCo(S.me.nickname))fetchRet(sg)}
+    if(full){S=s;lastFull=Date.now();needFull=false;const h=S.history||[],sg=h.length+'|'+(h[0]?[h[0].kind,h[0].time,h[0].price,h[0].qty].join(','):'');if(sg!==retSig&&Date.now()-retLast>=20000&&!isCo(S.me.nickname))fetchRet(sg)}
     else{
       if((nvSeen!==null&&s.nv!==nvSeen)||(srSeen!==null&&s.show_rank!==srSeen)||s.me.cash!==S.me.cash||JSON.stringify(s.me.holdings)!==JSON.stringify(S.me.holdings))needFull=true;
       S=Object.assign({},S,s,{me:Object.assign({},S.me,s.me)});
