@@ -32,7 +32,8 @@ input[type=number]{width:110px}.on{background:var(--ac);color:var(--bg)}.up{colo
 <div class="card" style="max-width:460px;margin:24px auto">
 <h2 style="font-size:18px">계산주식거래소</h2>
 <div class="sub">선생님에게 받은 개별 코드를 입력하세요.</div>
-<div class="row" style="margin-top:10px"><input id="ic" maxlength="12" autocomplete="off" placeholder="개별 코드(8자리)" style="flex:1;min-width:160px;text-transform:uppercase"><button id="icBtn" class="on">입장</button></div>
+<div class="row" style="margin-top:10px"><input id="ic" maxlength="12" autocomplete="off" placeholder="개별 코드(8자리)" style="flex:1;min-width:160px;text-transform:uppercase"><button id="icBtn" class="on" disabled>입장</button></div>
+<div id="agreeBox" style="margin-top:10px;font-size:13px;line-height:1.55"><ol style="margin:0;padding-left:20px"><li>이 게임의 회사, 인물, 사건, 기사는 모두 수업을 위해 만든 가상의 내용이며 실제 회사·인물·사건과 관련이 없습니다.</li><li>주식은 가격이 오르내리며 실제로는 투자한 돈의 일부 또는 전부를 잃을 수 있습니다. 이 게임에서 번 수익은 실제 돈이 아니고, 게임 결과가 실제 투자의 성공을 예측하지 않습니다.</li><li>이 게임은 선생님이 허락한 시간에만 합니다. 다른 수업 시간에 하거나 다른 수업을 방해하면 안 됩니다.</li></ol><label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700;cursor:pointer"><input type="checkbox" id="agree" style="width:18px;height:18px"> 동의합니다.</label></div>
 <div id="imsg" style="min-height:1.5em;font-weight:600;margin-top:6px"></div>
 </div></div>
 
@@ -232,15 +233,16 @@ async function pollS(auto){
 function loopS(){if(!TOKEN){setTimeout(loopS,1000);return}pollS(true).finally(()=>setTimeout(loopS,(document.hidden?60000:(S&&S.market_open?3000:30000))+Math.random()*300))}
 
 async function codeLogin(){
+  if(!$('agree').checked){$('imsg').textContent='안내문을 읽고 \'동의합니다\'에 체크해 주세요.';return}
   const c=$('ic').value.trim();if(!c){$('imsg').textContent='개별 코드를 입력하세요.';return}
   $('icBtn').disabled=true;$('imsg').textContent='';
   try{const r=await rpc('login_code',{p_code:c});if(!r.ok){$('imsg').textContent=r.message;return}LS.set('gx_token',r.token);TOKEN=r.token;startStudent()}
   catch(e){$('imsg').textContent='서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.'}
-  finally{$('icBtn').disabled=false}
+  finally{$('icBtn').disabled=!$('agree').checked}
 }
 let startedS=false;
 function startStudent(){show('APP');$('imsg').textContent='';if(!startedS){startedS=true;loopS()}else pollS()}
-function show(id){$('L').hidden=id!=='L';$('APP').hidden=id!=='APP'}
+function show(id){$('L').hidden=id!=='L';$('APP').hidden=id!=='APP';if(id==='L'){$('agree').checked=false;$('icBtn').disabled=true}}
 
 async function sPlace(){
   const o=ordP;ordP=null;if(!o)return;
@@ -352,7 +354,7 @@ act('ordOk',()=>{sPlace()});
 act('ordNo',()=>{ordP=null});
 $('logoutBtn').onclick=()=>{$('logoutBtn').hidden=true;$('logoutOk').hidden=false;$('imsg').textContent='';setTimeout(()=>{$('logoutBtn').hidden=false;$('logoutOk').hidden=true},5000)};
 $('logoutOk').onclick=()=>{LS.del('gx_token');TOKEN=null;S=null;ordP=null;$('lo').hidden=true;$('logoutBtn').hidden=false;$('logoutOk').hidden=true;$('ic').value='';$('msg').textContent='';$('price').value='';show('L');$('imsg').textContent='로그아웃했습니다. 다시 입장하려면 개별 코드를 입력하세요.'};
-$('icBtn').onclick=codeLogin;$('ic').addEventListener('keydown',e=>{if(e.key==='Enter')codeLogin()});$('tLogin').onclick=tLogin;$('tpw').addEventListener('keydown',e=>{if(e.key==='Enter')tLogin()});
+$('agree').onchange=()=>{$('icBtn').disabled=!$('agree').checked;if($('agree').checked&&/체크/.test($('imsg').textContent))$('imsg').textContent=''};$('icBtn').onclick=codeLogin;$('ic').addEventListener('keydown',e=>{if(e.key==='Enter')codeLogin()});$('tLogin').onclick=tLogin;$('tpw').addEventListener('keydown',e=>{if(e.key==='Enter')tLogin()});
 $('tLogout').onclick=()=>{AUTH=null;sbAuthSave();T=null;showTeacher()};
 
 act('haltAll',()=>{if(T)tcall('admin_set_override',{p_open:!T.market_open},'mmsg')});
